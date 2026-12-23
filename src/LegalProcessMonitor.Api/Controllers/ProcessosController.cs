@@ -26,6 +26,8 @@ public class ProcessosController : ControllerBase
     private readonly IProcessoRepository _repository;
     private readonly IWorkspaceRepository? _workspaceRepository;
     private readonly ILogger<ProcessosController> _logger;
+    private readonly IDossiePdfGenerator? _pdfGenerator;
+    private readonly ILegalOpsNotifier? _notifier;
 
     public ProcessosController(
         IEnumerable<ITribunalConnector> connectors,
@@ -33,7 +35,9 @@ public class ProcessosController : ControllerBase
         IDjenComunicacaoConnector djenConnector,
         IProcessoRepository repository,
         IWorkspaceRepository? workspaceRepository = null,
-        ILogger<ProcessosController>? logger = null)
+        ILogger<ProcessosController>? logger = null,
+        IDossiePdfGenerator? pdfGenerator = null,
+        ILegalOpsNotifier? notifier = null)
     {
         _connectors = connectors;
         _documentScrapers = documentScrapers;
@@ -41,6 +45,8 @@ public class ProcessosController : ControllerBase
         _repository = repository;
         _workspaceRepository = workspaceRepository;
         _logger = logger ?? NullLogger<ProcessosController>.Instance;
+        _pdfGenerator = pdfGenerator;
+        _notifier = notifier;
     }
 
     /// <summary>
@@ -150,6 +156,90 @@ public class ProcessosController : ControllerBase
         var bytes = Encoding.UTF8.GetBytes(ics);
         var nomeArquivo = $"prazo-{numeroProcesso.Replace(".", "").Replace("-", "")}.ics";
         return File(bytes, "text/calendar; charset=utf-8", nomeArquivo);
+    }
+
+    /// <summary>
+    /// Exporta o dossiê forense e a memória de cálculo de prazo em PDF gerado pelo próprio backend (.NET 9 / QuestPDF).
+    /// </summary>
+    [HttpGet("{numeroProcesso}/exportar-pdf")]
+    public async Task<IActionResult> ExportarDossiePdf(
+        string numeroProcesso,
+        [FromQuery] string? dataMarco = null,
+        [FromQuery] int diasUteis = 15,
+        [FromQuery] bool ehDisponibilizacaoDjen = true,
+        [FromQuery] bool prazoEmDobro = false,
+        [FromQuery] string tribunal = "TJSP",
+        [FromQuery] string? classe = null,
+        [FromQuery] string? orgaoJulgador = null,
+        [FromQuery] string? responsavel = null,
+        [FromQuery] string? ultimoAndamento = null,
+        CancellationToken ct = default)
+    {
+        if (_pdfGenerator is null)
+            return Problem(statusCode: StatusCodes.Status501NotImplemented, title: "Gerador de PDF não configurado");
+
+        if (diasUteis is < 1 or > 180)
+        {
+            return Problem(
+                statusCode: StatusCodes.Status400BadRequest,
+                title: "Parâmetro diasUteis inválido",
+                detail: "O prazo em dias úteis deve estar entre 1 e 180 dias.");
+        }
+
+        CalculoPrazoForenseResult? calculo = null;
+        if (!string.IsNullOrWhiteSpace(dataMarco))
+        {
+            if (!DateOnly.TryParseExact(dataMarco, new[] { "yyyy-MM-dd", "dd/MM/yyyy" }, CultureInfo.InvariantCulture, DateTimeStyles.None, out var data))
+            {
+                return Problem(
+                    statusCode: StatusCodes.Status400BadRequest,
+                    title: "Parâmetro dataMarco inválido",
+                    detail: "Formato de data inválido. Utilize YYYY-MM-DD ou DD/MM/YYYY.");
+            }
+
+            var (feriadosLocais, erroTenant) = await TentarObterFeriadosLocaisAsync(ct);
+            if (erroTenant is not null)
+                return erroTenant;
+
+            calculo = CalculadoraPrazoForense.Calcular(
+                dataMarco: data,
+                diasPrazoBase: diasUteis,
+                ehDisponibilizacaoDjen: ehDisponibilizacaoDjen,
+                prazoEmDobro: prazoEmDobro,
+                siglaTribunal: tribunal,
+                suspensoesLocais: feriadosLocais);
+        }
+
+        var pdfBytes = _pdfGenerator.GerarDossiePdf(new DossiePdfRequest(
+            NumeroProcesso: numeroProcesso,
+            ClasseProcessual: string.IsNullOrWhiteSpace(classe) ? "Procedimento Judicial" : classe.Trim(),
+            OrgaoJulgador: string.IsNullOrWhiteSpace(orgaoJulgador) ? tribunal : orgaoJulgador.Trim(),
+            Tribunal: tribunal,
+            Responsavel: string.IsNullOrWhiteSpace(responsavel) ? null : responsavel.Trim(),
+            UltimoAndamento: string.IsNullOrWhiteSpace(ultimoAndamento) ? null : ultimoAndamento.Trim(),
+            CalculoPrazo: calculo));
+
+        if (_notifier is not null)
+        {
+            var tenantHeader = Request?.Headers["X-Tenant-Id"].FirstOrDefault();
+            var tenant = string.IsNullOrWhiteSpace(tenantHeader) ? "escritorio-ferreira" : tenantHeader.Trim().ToLowerInvariant();
+            try
+            {
+                await _notifier.NotificarTenantAsync(tenant, new LegalOpsEvento(
+                    Tipo: "pdf_gerado",
+                    TenantId: tenant,
+                    Titulo: "Dossiê PDF pronto",
+                    Mensagem: $"PDF gerado para o processo {numeroProcesso}.",
+                    TimestampUtc: DateTime.UtcNow), ct);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Falha ao notificar geração de PDF via SignalR para {TenantId}", tenant);
+            }
+        }
+
+        var nomeArquivo = $"dossie-{numeroProcesso.Replace(".", "").Replace("-", "")}.pdf";
+        return File(pdfBytes, "application/pdf", nomeArquivo);
     }
 
     /// <summary>

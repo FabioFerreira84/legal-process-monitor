@@ -3,114 +3,113 @@
 <!-- Architected & Engineered by Fabio Ferreira  -->
 <!-- ========================================== -->
 
-<div class="legal-app-container">
-  
-  <!-- EXECUTIVE HEADER -->
-  <header class="app-header">
-    <div class="header-left">
-      <!-- CUSTOM MONOGRAM ICON (FF + SCALES OF JUSTICE) -->
-      <div class="custom-logo" (click)="abrirSpotlight()" title="Abrir Spotlight (Ctrl+K)">
-        <svg viewBox="0 0 44 44" class="logo-svg" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#FCD34D"/>
-              <stop offset="100%" stop-color="#D97706"/>
-            </linearGradient>
-            <linearGradient id="indigoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#818CF8"/>
-              <stop offset="100%" stop-color="#4F46E5"/>
-            </linearGradient>
-          </defs>
-          <rect width="44" height="44" rx="12" fill="#0A0F1D" stroke="rgba(255,255,255,0.12)" stroke-width="1.2"/>
-          <path d="M22 10V33M15 33H29" stroke="url(#goldGrad)" stroke-width="2.2" stroke-linecap="round"/>
-          <path d="M11 16H33" stroke="url(#goldGrad)" stroke-width="2.2" stroke-linecap="round"/>
-          <path d="M11 16L7 24H15L11 16Z" fill="url(#indigoGrad)" fill-opacity="0.25" stroke="url(#indigoGrad)" stroke-width="1.6" stroke-linejoin="round"/>
-          <path d="M33 16L29 24H37L33 16Z" fill="url(#indigoGrad)" fill-opacity="0.25" stroke="url(#indigoGrad)" stroke-width="1.6" stroke-linejoin="round"/>
-          <text x="22" y="30" font-family="'JetBrains Mono', monospace" font-size="8" font-weight="800" fill="#F8FAFC" text-anchor="middle">FF</text>
-        </svg>
-      </div>
+<div class="legal-app-container app-shell" [class.sidebar-collapsed]="sidebarColapsada()">
 
-      <div class="brand-text">
-        <div class="brand-title-row">
-          <h1 class="brand-title">LexFerreira <span class="brand-highlight">LegalOps</span></h1>
-          <span class="version-tag">v2.5 Enterprise</span>
-        </div>
-        <p class="brand-subtitle">
-          Auditoria Judicial Forense & Inteligência Oficial CNJ
-        </p>
-      </div>
-
-      <!-- SELETOR DE ESCRITÓRIO / WORKSPACE (DROPDOWN EXECUTIVO) -->
-      <button
-        class="nav-workspace-trigger"
-        (click)="modalWorkspaceAberto.set(true)"
-        title="Gerenciar Escritório / Workspace (Isolamento Multi-Tenant SQLite WAL)"
-      >
-        <span class="workspace-avatar">🏢</span>
-        <span class="workspace-info">
-          <span class="workspace-title">{{ nomeEscritorioAtivo() }}</span>
-          <span class="workspace-tenant-pill">{{ tenantIdAtivo() }}</span>
-        </span>
-        <svg class="chevron-icon" viewBox="0 0 20 20" fill="currentColor" width="13" height="13">
-          <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"/>
+  <!-- SIDEBAR ESQUERDA PREMIUM -->
+  <aside class="app-sidebar">
+    <div class="sidebar-top">
+      <div class="sidebar-brand" (click)="abrirSpotlight()" title="Abrir Spotlight (Ctrl+K)">
+        <svg viewBox="0 0 44 44" class="sidebar-logo-svg" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="44" height="44" rx="12" fill="#0A0F1D" stroke="rgba(255,255,255,0.14)" stroke-width="1.2"/>
+          <path d="M22 10V33M15 33H29" stroke="#FCD34D" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M11 16H33" stroke="#FCD34D" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M11 16L7 24H15L11 16Z" fill="rgba(129,140,248,0.28)" stroke="#818CF8" stroke-width="1.6" stroke-linejoin="round"/>
+          <path d="M33 16L29 24H37L33 16Z" fill="rgba(129,140,248,0.28)" stroke="#818CF8" stroke-width="1.6" stroke-linejoin="round"/>
         </svg>
+        @if (!sidebarColapsada()) {
+          <div class="sidebar-brand-copy">
+            <strong>LexFerreira</strong>
+            <span>LegalOps v3.0</span>
+          </div>
+        }
+      </div>
+      <button class="sidebar-collapse-btn" (click)="sidebarColapsada.set(!sidebarColapsada())" [title]="sidebarColapsada() ? 'Expandir menu' : 'Recolher menu'">
+        {{ sidebarColapsada() ? '»' : '«' }}
       </button>
     </div>
 
-    <!-- NAVEGAÇÃO SEGMENTADA CENTRAL EXECUTIVA -->
-    <nav class="nav-segmented-group">
-      <button
-        class="nav-segment-btn"
-        [class.active]="abaAtiva() === 'capa' && !radarDjenPainelAberto() && !watchlistPainelAberto()"
-        (click)="abaAtiva.set('capa'); radarDjenPainelAberto.set(false); watchlistPainelAberto.set(false)"
-      >
-        <span>🏛️ Dossiê</span>
+    <button class="sidebar-workspace-btn" (click)="modalWorkspaceAberto.set(true)" title="Gerenciar Workspace Multi-Tenant">
+      <span>🏢</span>
+      @if (!sidebarColapsada()) {
+        <span class="sidebar-ws-text">
+          <strong>{{ nomeEscritorioAtivo() }}</strong>
+          <small>{{ tenantIdAtivo() }}</small>
+        </span>
+      }
+    </button>
+
+    <nav class="sidebar-nav">
+      <button [class.active]="abaAtiva() === 'capa' && !radarDjenPainelAberto() && !watchlistPainelAberto()" (click)="abaAtiva.set('capa'); radarDjenPainelAberto.set(false); watchlistPainelAberto.set(false)">
+        <span class="nav-ico">🏛️</span>
+        @if (!sidebarColapsada()) { <span>Dossiê</span> }
       </button>
 
-      <button
-        class="nav-segment-btn"
-        [class.active]="radarDjenPainelAberto()"
-        (click)="radarDjenPainelAberto.set(!radarDjenPainelAberto())"
-      >
-        <span>📡 Radar DJEN</span>
-        @if (itensRadar().length > 0) {
-          <span class="nav-count-badge green">{{ itensRadar().length }}</span>
+      <button [class.active]="radarDjenPainelAberto()" (click)="radarDjenPainelAberto.set(!radarDjenPainelAberto())">
+        <span class="nav-ico">📡</span>
+        @if (!sidebarColapsada()) {
+          <span>Radar DJEN</span>
+          @if (itensRadar().length > 0) { <span class="sb-badge green">{{ itensRadar().length }}</span> }
         }
       </button>
 
-      <button
-        class="nav-segment-btn"
-        [class.active]="abaAtiva() === 'kanban'"
-        (click)="abaAtiva.set('kanban'); radarDjenPainelAberto.set(false); watchlistPainelAberto.set(false)"
-      >
-        <span>📌 Kanban</span>
-        @if (tarefasKanban().length > 0) {
-          <span class="nav-count-badge amber">{{ tarefasKanban().length }}</span>
+      <button [class.active]="abaAtiva() === 'contatos'" (click)="abaAtiva.set('contatos'); radarDjenPainelAberto.set(false); watchlistPainelAberto.set(false)">
+        <span class="nav-ico">👥</span>
+        @if (!sidebarColapsada()) { <span>Clientes & Forn.</span> }
+      </button>
+
+      <button [class.active]="abaAtiva() === 'financeiro'" (click)="abaAtiva.set('financeiro'); radarDjenPainelAberto.set(false); watchlistPainelAberto.set(false)">
+        <span class="nav-ico">💰</span>
+        @if (!sidebarColapsada()) { <span>Financeiro</span> }
+      </button>
+
+      <button [class.active]="abaAtiva() === 'kanban'" (click)="abaAtiva.set('kanban'); radarDjenPainelAberto.set(false); watchlistPainelAberto.set(false)">
+        <span class="nav-ico">📌</span>
+        @if (!sidebarColapsada()) {
+          <span>Kanban</span>
+          @if (tarefasKanban().length > 0) { <span class="sb-badge amber">{{ tarefasKanban().length }}</span> }
         }
       </button>
 
-      <button
-        class="nav-segment-btn"
-        [class.active]="abaAtiva() === 'teses'"
-        (click)="abaAtiva.set('teses'); radarDjenPainelAberto.set(false); watchlistPainelAberto.set(false)"
-      >
-        <span>⚖️ Teses</span>
-        @if (tesesJuridicas().length > 0) {
-          <span class="nav-count-badge purple">{{ tesesJuridicas().length }}</span>
+      <button [class.active]="abaAtiva() === 'teses'" (click)="abaAtiva.set('teses'); radarDjenPainelAberto.set(false); watchlistPainelAberto.set(false)">
+        <span class="nav-ico">⚖️</span>
+        @if (!sidebarColapsada()) {
+          <span>Teses</span>
+          @if (tesesJuridicas().length > 0) { <span class="sb-badge purple">{{ tesesJuridicas().length }}</span> }
         }
       </button>
 
-      <button
-        class="nav-segment-btn"
-        [class.active]="watchlistPainelAberto()"
-        (click)="watchlistPainelAberto.set(!watchlistPainelAberto())"
-      >
-        <span>📋 Watchlist</span>
-        @if (watchlist().length > 0) {
-          <span class="nav-count-badge">{{ watchlist().length }}</span>
+      <button [class.active]="watchlistPainelAberto()" (click)="watchlistPainelAberto.set(!watchlistPainelAberto())">
+        <span class="nav-ico">📋</span>
+        @if (!sidebarColapsada()) {
+          <span>Watchlist</span>
+          @if (watchlist().length > 0) { <span class="sb-badge">{{ watchlist().length }}</span> }
         }
       </button>
     </nav>
+
+    <div class="sidebar-footer">
+      <div class="realtime-pill" [class.live]="realtime.conectado()" title="Canal SignalR Multi-Tenant (/hubs/legalops)">
+        <span class="rt-dot"></span>
+        @if (!sidebarColapsada()) {
+          <span>{{ realtime.conectado() ? 'SignalR Ao Vivo' : 'SignalR Offline' }}</span>
+        }
+      </div>
+    </div>
+  </aside>
+
+  <div class="app-content-column">
+
+  <!-- TOP UTILITY BAR -->
+  <header class="app-header">
+    <div class="header-left">
+      <div class="brand-text">
+        <div class="brand-title-row">
+          <h1 class="brand-title">LexFerreira <span class="brand-highlight">LegalOps</span></h1>
+          <span class="version-tag">v3.0</span>
+        </div>
+        <p class="brand-subtitle">Auditoria Judicial Forense & Inteligência Oficial CNJ</p>
+      </div>
+    </div>
 
     <!-- UTILITÁRIOS DA DIREITA -->
     <div class="header-right">
@@ -137,6 +136,15 @@
 
   <!-- MAIN HERO SECTION -->
   <main class="app-main-content">
+    @if (abaAtiva() === 'contatos' || abaAtiva() === 'financeiro') {
+      <section class="gestao-view-wrap">
+        <app-gestao-panel
+          [modo]="abaAtiva() === 'contatos' ? 'contatos' : 'financeiro'"
+          [tenantId]="tenantIdAtivo()"
+          [processoCnjSugerido]="processoAtual()?.numeroCnjFormatado || numeroProcessoInput()"
+        />
+      </section>
+    }
     <section class="search-hero">
       <div class="search-badge">
         <span class="sparkle">✦</span>
@@ -394,6 +402,9 @@
             <div class="master-actions">
               <button class="action-btn-watch" (click)="alternarWatchlist()" [class.active]="estaNaWatchlist()" title="Fixar este processo na Watchlist">
                 <span>{{ estaNaWatchlist() ? '★ Monitorado na Watchlist' : '+ Fixar na Watchlist' }}</span>
+              </button>
+              <button class="action-btn-print" (click)="exportarDossiePdfApi()" title="Gerar PDF oficial via API .NET 9 / QuestPDF">
+                <span>📄 Baixar PDF (API)</span>
               </button>
               <button class="action-btn-print" (click)="imprimirCapa()" title="Imprimir Capa do Processo em PDF">
                 <svg viewBox="0 0 24 24" width="15" height="15" stroke="currentColor" fill="none" stroke-width="2">
@@ -2504,7 +2515,7 @@
           </a>
         </p>
         <p class="stack-text">
-          Stack: .NET 9 Clean Architecture • MongoDB / Resilient In-Memory • Angular 21 • Módulo 97 CNJ • e-SAJ Scraper
+          Stack: .NET 9 Clean Architecture • SignalR • QuestPDF • MongoDB / SQLite-WAL • Angular 21 • Módulo 97 CNJ
         </p>
       </div>
       <div class="footer-right">
@@ -2513,4 +2524,5 @@
     </div>
   </footer>
 
+  </div> <!-- /.app-content-column -->
 </div>

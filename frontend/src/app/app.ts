@@ -2,6 +2,8 @@ import { Component, signal, computed, inject, OnInit, HostListener } from '@angu
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ProcessoService } from './services/processo.service';
+import { LegalOpsRealtimeService } from './services/legalops-realtime.service';
+import { GestaoPanelComponent } from './components/gestao-panel.component';
 import {
   Processo,
   DocumentoProcessual,
@@ -50,12 +52,14 @@ export interface CnjDecodificado {
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, GestaoPanelComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss'
 })
 export class App implements OnInit {
   private readonly processoService = inject(ProcessoService);
+  readonly realtime = inject(LegalOpsRealtimeService);
+  sidebarColapsada = signal(false);
 
   // Modo de Busca: CNJ ou OAB
   modoBusca = signal<'cnj' | 'oab'>('cnj');
@@ -85,7 +89,7 @@ export class App implements OnInit {
   erro = signal<string | null>(null);
   processoAtual = signal<Processo | null>(null);
   advogadoCarteira = signal<AdvogadoCarteira | null>(null);
-  abaAtiva = signal<'capa' | 'documentos' | 'timeline' | 'inteligencia' | 'kanban' | 'teses' | 'dados'>('capa');
+  abaAtiva = signal<'capa' | 'documentos' | 'timeline' | 'inteligencia' | 'kanban' | 'teses' | 'contatos' | 'financeiro' | 'dados'>('capa');
   filtroTextoTimeline = signal('');
   copiado = signal(false);
   whatsappCopiado = signal(false);
@@ -834,8 +838,21 @@ export class App implements OnInit {
     this.carregarHistorico();
     this.pesquisaUnificadaInput.set(this.numeroProcessoInput());
     this.carregarWorkspaceMultiTenant(this.tenantIdAtivo());
+    void this.realtime.conectar(this.tenantIdAtivo());
     this.executarSilentPing();
     this.buscarProcesso(false, true);
+  }
+
+  exportarDossiePdfApi(): void {
+    const proc = this.processoAtual();
+    if (!proc) return;
+    const url = this.processoService.obterUrlExportarPdf(proc.numeroCnjFormatado, {
+      tribunal: proc.tribunal,
+      classe: proc.classe,
+      orgaoJulgador: proc.orgaoJulgador,
+      ultimoAndamento: proc.movimentacoes?.[0]?.descricao
+    });
+    window.open(url, '_blank', 'noopener');
   }
 
   // ============================================================================
