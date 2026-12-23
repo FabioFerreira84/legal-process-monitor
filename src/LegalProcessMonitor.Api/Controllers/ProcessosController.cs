@@ -9,7 +9,10 @@ using LegalProcessMonitor.Domain.Entities;
 using LegalProcessMonitor.Domain.Interfaces;
 using LegalProcessMonitor.Domain.Services;
 using LegalProcessMonitor.Domain.ValueObjects;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace LegalProcessMonitor.Api.Controllers;
 
@@ -22,19 +25,22 @@ public class ProcessosController : ControllerBase
     private readonly IDjenComunicacaoConnector _djenConnector;
     private readonly IProcessoRepository _repository;
     private readonly IWorkspaceRepository? _workspaceRepository;
+    private readonly ILogger<ProcessosController> _logger;
 
     public ProcessosController(
         IEnumerable<ITribunalConnector> connectors,
         IEnumerable<ITribunalDocumentScraper> documentScrapers,
         IDjenComunicacaoConnector djenConnector,
         IProcessoRepository repository,
-        IWorkspaceRepository? workspaceRepository = null)
+        IWorkspaceRepository? workspaceRepository = null,
+        ILogger<ProcessosController>? logger = null)
     {
         _connectors = connectors;
         _documentScrapers = documentScrapers;
         _djenConnector = djenConnector;
         _repository = repository;
         _workspaceRepository = workspaceRepository;
+        _logger = logger ?? NullLogger<ProcessosController>.Instance;
     }
 
     /// <summary>
@@ -61,29 +67,23 @@ public class ProcessosController : ControllerBase
     {
         if (!DateOnly.TryParseExact(dataMarco, new[] { "yyyy-MM-dd", "dd/MM/yyyy" }, CultureInfo.InvariantCulture, DateTimeStyles.None, out var data))
         {
-            return BadRequest(new { erro = "Formato de data inválido. Utilize YYYY-MM-DD ou DD/MM/YYYY." });
+            return Problem(
+                statusCode: StatusCodes.Status400BadRequest,
+                title: "Parâmetro dataMarco inválido",
+                detail: "Formato de data inválido. Utilize YYYY-MM-DD ou DD/MM/YYYY.");
         }
 
         if (diasUteis is < 1 or > 180)
         {
-            return BadRequest(new { erro = "O prazo em dias úteis deve estar entre 1 e 180 dias." });
+            return Problem(
+                statusCode: StatusCodes.Status400BadRequest,
+                title: "Parâmetro diasUteis inválido",
+                detail: "O prazo em dias úteis deve estar entre 1 e 180 dias.");
         }
 
-        IReadOnlyList<FeriadoOuSuspensao>? feriadosLocais = null;
-        if (_workspaceRepository is not null)
-        {
-            var headerTenant = Request?.Headers["X-Tenant-Id"].FirstOrDefault();
-            var tenant = string.IsNullOrWhiteSpace(headerTenant) ? "escritorio-ferreira" : headerTenant.Trim();
-            try
-            {
-                var suspensoes = await _workspaceRepository.ListarSuspensoesLocaisAsync(tenant, ct);
-                feriadosLocais = suspensoes.Select(s => new FeriadoOuSuspensao(s.Data, s.Descricao)).ToList();
-            }
-            catch
-            {
-                // Ignora se tenantId inválido na consulta avulsa
-            }
-        }
+        var (feriadosLocais, erroTenant) = await TentarObterFeriadosLocaisAsync(ct);
+        if (erroTenant is not null)
+            return erroTenant;
 
         var resultado = CalculadoraPrazoForense.Calcular(
             dataMarco: data,
@@ -114,28 +114,27 @@ public class ProcessosController : ControllerBase
     {
         if (!DateOnly.TryParseExact(dataMarco, new[] { "yyyy-MM-dd", "dd/MM/yyyy" }, CultureInfo.InvariantCulture, DateTimeStyles.None, out var data))
         {
-            data = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(-3));
+            return Problem(
+                statusCode: StatusCodes.Status400BadRequest,
+                title: "Parâmetro dataMarco inválido",
+                detail: "Formato de data inválido. Utilize YYYY-MM-DD ou DD/MM/YYYY.");
         }
 
-        IReadOnlyList<FeriadoOuSuspensao>? feriadosLocais = null;
-        if (_workspaceRepository is not null)
+        if (diasUteis is < 1 or > 180)
         {
-            var headerTenant = Request?.Headers["X-Tenant-Id"].FirstOrDefault();
-            var tenant = string.IsNullOrWhiteSpace(headerTenant) ? "escritorio-ferreira" : headerTenant.Trim();
-            try
-            {
-                var suspensoes = await _workspaceRepository.ListarSuspensoesLocaisAsync(tenant, ct);
-                feriadosLocais = suspensoes.Select(s => new FeriadoOuSuspensao(s.Data, s.Descricao)).ToList();
-            }
-            catch
-            {
-                // Ignora
-            }
+            return Problem(
+                statusCode: StatusCodes.Status400BadRequest,
+                title: "Parâmetro diasUteis inválido",
+                detail: "O prazo em dias úteis deve estar entre 1 e 180 dias.");
         }
+
+        var (feriadosLocais, erroTenant) = await TentarObterFeriadosLocaisAsync(ct);
+        if (erroTenant is not null)
+            return erroTenant;
 
         var calculo = CalculadoraPrazoForense.Calcular(
             dataMarco: data,
-            diasPrazoBase: Math.Clamp(diasUteis, 1, 180),
+            diasPrazoBase: diasUteis,
             ehDisponibilizacaoDjen: ehDisponibilizacaoDjen,
             prazoEmDobro: prazoEmDobro,
             siglaTribunal: tribunal,
@@ -165,7 +164,10 @@ public class ProcessosController : ControllerBase
     {
         if (!NumeroProcessoCnj.TryParse(numeroProcesso, out var cnj) || cnj == null)
         {
-            return BadRequest(new { erro = "Número de processo CNJ inválido. O formato deve ser NNNNNNN-DD.AAAA.J.TR.OOOO com dígito verificador módulo 97 válido." });
+            return Problem(
+                statusCode: StatusCodes.Status400BadRequest,
+                title: "Número CNJ inválido",
+                detail: "Número de processo CNJ inválido. O formato deve ser NNNNNNN-DD.AAAA.J.TR.OOOO com dígito verificador módulo 97 válido.");
         }
 
         if (!forcarAtualizacao)
@@ -300,5 +302,35 @@ public class ProcessosController : ControllerBase
                 return scraper;
         }
         return null;
+    }
+
+    private async Task<(IReadOnlyList<FeriadoOuSuspensao>? FeriadosLocais, ObjectResult? Erro)> TentarObterFeriadosLocaisAsync(CancellationToken ct)
+    {
+        if (_workspaceRepository is null)
+            return (null, null);
+
+        var headerTenant = Request?.Headers["X-Tenant-Id"].FirstOrDefault();
+        var tenant = string.IsNullOrWhiteSpace(headerTenant) ? "escritorio-ferreira" : headerTenant.Trim();
+
+        try
+        {
+            var suspensoes = await _workspaceRepository.ListarSuspensoesLocaisAsync(tenant, ct);
+            var feriados = suspensoes.Select(s => new FeriadoOuSuspensao(s.Data, s.Descricao)).ToList();
+            return (feriados, null);
+        }
+        catch (ArgumentException ex)
+        {
+            _logger.LogWarning(ex, "TenantId inválido informado ao carregar suspensões locais: {TenantId}", tenant);
+            var problema = Problem(
+                statusCode: StatusCodes.Status400BadRequest,
+                title: "Header X-Tenant-Id inválido",
+                detail: ex.Message);
+            return (null, problema);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Falha ao carregar suspensões locais para o tenant {TenantId}", tenant);
+            throw;
+        }
     }
 }
