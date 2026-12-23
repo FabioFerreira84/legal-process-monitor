@@ -25,7 +25,8 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.Configure<DataJudSettings>(builder.Configuration.GetSection(DataJudSettings.SectionName));
 builder.Services.Configure<MongoSettings>(builder.Configuration.GetSection(MongoSettings.SectionName));
 
-// Configuração de Controllers e OpenAPI
+// Configuração de Controllers, ProblemDetails (RFC 7807) e OpenAPI
+builder.Services.AddProblemDetails();
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
@@ -139,6 +140,9 @@ builder.Services.AddSingleton<IProcessoRepository>(sp =>
 
 var app = builder.Build();
 
+// Tratamento global de exceções em formato RFC 7807 (ProblemDetails)
+app.UseExceptionHandler();
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
@@ -168,3 +172,5 @@ app.MapGet("/healthz", () => Results.Ok(new
 app.MapControllers();
 
 app.Run();
+
+public partial class Program { }
