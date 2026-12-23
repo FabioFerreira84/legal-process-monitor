@@ -63,16 +63,16 @@ import {
             <tbody>
               @for (c of contatosFiltrados(); track c.id) {
                 <tr>
-                  <td>
+                  <td data-label="Tipo">
                     <span class="badge" [class.cli]="c.tipo === 0" [class.forn]="c.tipo === 1">
                       {{ c.tipo === 0 ? 'Cliente' : 'Fornecedor' }}
                     </span>
                   </td>
-                  <td><strong>{{ c.nome }}</strong></td>
-                  <td class="mono">{{ c.documento || '—' }}</td>
-                  <td>{{ c.email || c.telefone || '—' }}</td>
-                  <td class="mono">{{ c.numeroProcessoPrincipal || '—' }}</td>
-                  <td class="actions-cell">
+                  <td data-label="Nome"><strong>{{ c.nome }}</strong></td>
+                  <td data-label="Documento" class="mono">{{ c.documento || '—' }}</td>
+                  <td data-label="Contato">{{ c.email || c.telefone || '—' }}</td>
+                  <td data-label="Processo CNJ" class="mono">{{ c.numeroProcessoPrincipal || '—' }}</td>
+                  <td class="actions-cell" data-label="Ação">
                     <button class="btn-del" (click)="removerContato(c.id)" title="Remover">Remover</button>
                   </td>
                 </tr>
@@ -156,21 +156,21 @@ import {
             <tbody>
               @for (l of lancamentos(); track l.id) {
                 <tr>
-                  <td>
+                  <td data-label="Tipo">
                     <span class="badge" [class.cli]="l.tipo === 0" [class.forn]="l.tipo === 1">
                       {{ l.tipo === 0 ? 'Receita' : 'Despesa' }}
                     </span>
                   </td>
-                  <td><strong>{{ l.descricao }}</strong></td>
-                  <td>{{ l.contatoNome || l.numeroProcesso || '—' }}</td>
-                  <td class="mono">{{ l.dataVencimento }}</td>
-                  <td>
+                  <td data-label="Descrição"><strong>{{ l.descricao }}</strong></td>
+                  <td data-label="Vínculo">{{ l.contatoNome || l.numeroProcesso || '—' }}</td>
+                  <td data-label="Vencimento" class="mono">{{ l.dataVencimento }}</td>
+                  <td data-label="Status">
                     <span class="status-pill" [class.pago]="l.status === 1" [class.pend]="l.status === 0">
                       {{ l.status === 1 ? 'Pago' : l.status === 0 ? 'Pendente' : 'Cancelado' }}
                     </span>
                   </td>
-                  <td class="mono"><strong>{{ l.valor | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</strong></td>
-                  <td class="actions-cell">
+                  <td data-label="Valor" class="mono"><strong>{{ l.valor | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</strong></td>
+                  <td class="actions-cell" data-label="Ação">
                     <button class="btn-del" (click)="removerLancamento(l.id)">Remover</button>
                   </td>
                 </tr>
@@ -196,28 +196,48 @@ import {
     .btn-primary { padding: 0.5rem 0.9rem; border-radius: 8px; border: none; background: linear-gradient(135deg, #4f46e5, #6366f1); color: #fff; font-weight: 600; cursor: pointer; font-size: 0.82rem; }
     .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
     .gestao-error { padding: 0.6rem 0.85rem; border-radius: 8px; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.35); color: #fca5a5; font-size: 0.82rem; }
-    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.75rem; }
-    .kpi-card { padding: 0.85rem 1rem; border-radius: 10px; background: rgba(2, 6, 23, 0.5); border: 1px solid rgba(148, 163, 184, 0.16); display: flex; flex-direction: column; gap: 0.25rem; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; }
+    .kpi-card { padding: 0.85rem 1rem; border-radius: 10px; background: rgba(2, 6, 23, 0.5); border: 1px solid rgba(148, 163, 184, 0.16); display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
     .kpi-label { font-size: 0.72rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.04em; }
-    .kpi-val { font-size: 1.1rem; color: #f8fafc; font-family: 'JetBrains Mono', monospace; }
+    .kpi-val { font-size: 1.05rem; color: #f8fafc; font-family: 'JetBrains Mono', monospace; white-space: nowrap; }
     .kpi-card.green .kpi-val { color: #34d399; }
     .kpi-card.amber .kpi-val { color: #fbbf24; }
     .kpi-card.red .kpi-val { color: #f87171; }
     .kpi-card.blue .kpi-val { color: #60a5fa; }
-    .gestao-table-wrap { overflow-x: auto; }
-    .gestao-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
-    .gestao-table th, .gestao-table td { text-align: left; padding: 0.65rem 0.75rem; border-bottom: 1px solid rgba(148, 163, 184, 0.12); color: #e2e8f0; }
-    .gestao-table th { color: #94a3b8; font-weight: 600; font-size: 0.74rem; text-transform: uppercase; }
-    .mono { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; }
+    .gestao-table-wrap { width: 100%; overflow-x: auto; }
+    .gestao-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; table-layout: auto; }
+    .gestao-table th, .gestao-table td { text-align: left; padding: 0.55rem 0.5rem; border-bottom: 1px solid rgba(148, 163, 184, 0.12); color: #e2e8f0; word-break: break-word; }
+    .gestao-table th { color: #94a3b8; font-weight: 600; font-size: 0.72rem; text-transform: uppercase; white-space: nowrap; }
+    .mono { font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; }
     .badge { display: inline-block; padding: 0.2rem 0.5rem; border-radius: 999px; font-size: 0.72rem; font-weight: 600; }
     .badge.cli { background: rgba(16, 185, 129, 0.15); color: #34d399; }
     .badge.forn { background: rgba(245, 158, 11, 0.15); color: #fbbf24; }
     .status-pill { padding: 0.18rem 0.5rem; border-radius: 999px; font-size: 0.72rem; }
     .status-pill.pago { background: rgba(16, 185, 129, 0.15); color: #34d399; }
     .status-pill.pend { background: rgba(245, 158, 11, 0.15); color: #fbbf24; }
-    .btn-del { padding: 0.25rem 0.55rem; border-radius: 6px; border: 1px solid rgba(239, 68, 68, 0.35); background: transparent; color: #fca5a5; font-size: 0.74rem; cursor: pointer; }
-    .actions-cell { text-align: right; }
+    .btn-del { padding: 0.25rem 0.55rem; border-radius: 6px; border: 1px solid rgba(239, 68, 68, 0.35); background: transparent; color: #fca5a5; font-size: 0.74rem; cursor: pointer; white-space: nowrap; }
+    .actions-cell { text-align: right; white-space: nowrap; }
     .empty { text-align: center; color: #64748b; padding: 1.5rem !important; }
+
+    @media (max-width: 1120px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .gestao-shell { padding: 1rem; }
+      .gestao-table th, .gestao-table td { padding: 0.48rem 0.35rem; font-size: 0.75rem; }
+      .mono { font-size: 0.7rem; }
+    }
+
+    @media (max-width: 767px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+      .gestao-form { grid-template-columns: 1fr; }
+      .gestao-table thead { display: none; }
+      .gestao-table, .gestao-table tbody, .gestao-table tr, .gestao-table td { display: block; width: 100%; }
+      .gestao-table tr { margin-bottom: 0.75rem; padding: 0.65rem; border: 1px solid rgba(148, 163, 184, 0.2); border-radius: 10px; background: rgba(2, 6, 23, 0.45); }
+      .gestao-table td { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; border-bottom: 1px dashed rgba(148, 163, 184, 0.12); padding: 0.4rem 0.25rem; text-align: right; }
+      .gestao-table td:last-child { border-bottom: none; }
+      .gestao-table td::before { content: attr(data-label); font-size: 0.7rem; font-weight: 600; color: #94a3b8; text-transform: uppercase; text-align: left; }
+      .gestao-table td.empty::before { content: none; }
+      .actions-cell { justify-content: flex-end; }
+    }
   `]
 })
 export class GestaoPanelComponent implements OnInit, OnChanges {

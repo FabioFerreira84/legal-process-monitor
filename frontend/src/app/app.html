@@ -3,7 +3,11 @@
 <!-- Architected & Engineered by Fabio Ferreira  -->
 <!-- ========================================== -->
 
-<div class="legal-app-container app-shell" [class.sidebar-collapsed]="sidebarColapsada()">
+<div class="legal-app-container app-shell" [class.sidebar-collapsed]="sidebarColapsada()" [class.mobile-open]="menuMobileAberto()">
+
+  @if (menuMobileAberto()) {
+    <div class="sidebar-backdrop" (click)="fecharMenuMobile()"></div>
+  }
 
   <!-- SIDEBAR ESQUERDA PREMIUM -->
   <aside class="app-sidebar">
@@ -39,12 +43,12 @@
     </button>
 
     <nav class="sidebar-nav">
-      <button [class.active]="abaAtiva() === 'capa' && !radarDjenPainelAberto() && !watchlistPainelAberto()" (click)="abaAtiva.set('capa'); radarDjenPainelAberto.set(false); watchlistPainelAberto.set(false)">
+      <button [class.active]="abaAtiva() === 'capa' && !radarDjenPainelAberto() && !watchlistPainelAberto()" (click)="abaAtiva.set('capa'); radarDjenPainelAberto.set(false); watchlistPainelAberto.set(false); fecharMenuMobile()">
         <span class="nav-ico">🏛️</span>
         @if (!sidebarColapsada()) { <span>Dossiê</span> }
       </button>
 
-      <button [class.active]="radarDjenPainelAberto()" (click)="radarDjenPainelAberto.set(!radarDjenPainelAberto())">
+      <button [class.active]="radarDjenPainelAberto()" (click)="radarDjenPainelAberto.set(!radarDjenPainelAberto()); fecharMenuMobile()">
         <span class="nav-ico">📡</span>
         @if (!sidebarColapsada()) {
           <span>Radar DJEN</span>
@@ -52,17 +56,17 @@
         }
       </button>
 
-      <button [class.active]="abaAtiva() === 'contatos'" (click)="abaAtiva.set('contatos'); radarDjenPainelAberto.set(false); watchlistPainelAberto.set(false)">
+      <button [class.active]="abaAtiva() === 'contatos'" (click)="abaAtiva.set('contatos'); radarDjenPainelAberto.set(false); watchlistPainelAberto.set(false); fecharMenuMobile()">
         <span class="nav-ico">👥</span>
         @if (!sidebarColapsada()) { <span>Clientes & Forn.</span> }
       </button>
 
-      <button [class.active]="abaAtiva() === 'financeiro'" (click)="abaAtiva.set('financeiro'); radarDjenPainelAberto.set(false); watchlistPainelAberto.set(false)">
+      <button [class.active]="abaAtiva() === 'financeiro'" (click)="abaAtiva.set('financeiro'); radarDjenPainelAberto.set(false); watchlistPainelAberto.set(false); fecharMenuMobile()">
         <span class="nav-ico">💰</span>
         @if (!sidebarColapsada()) { <span>Financeiro</span> }
       </button>
 
-      <button [class.active]="abaAtiva() === 'kanban'" (click)="abaAtiva.set('kanban'); radarDjenPainelAberto.set(false); watchlistPainelAberto.set(false)">
+      <button [class.active]="abaAtiva() === 'kanban'" (click)="abaAtiva.set('kanban'); radarDjenPainelAberto.set(false); watchlistPainelAberto.set(false); fecharMenuMobile()">
         <span class="nav-ico">📌</span>
         @if (!sidebarColapsada()) {
           <span>Kanban</span>
@@ -70,7 +74,7 @@
         }
       </button>
 
-      <button [class.active]="abaAtiva() === 'teses'" (click)="abaAtiva.set('teses'); radarDjenPainelAberto.set(false); watchlistPainelAberto.set(false)">
+      <button [class.active]="abaAtiva() === 'teses'" (click)="abaAtiva.set('teses'); radarDjenPainelAberto.set(false); watchlistPainelAberto.set(false); fecharMenuMobile()">
         <span class="nav-ico">⚖️</span>
         @if (!sidebarColapsada()) {
           <span>Teses</span>
@@ -78,7 +82,7 @@
         }
       </button>
 
-      <button [class.active]="watchlistPainelAberto()" (click)="watchlistPainelAberto.set(!watchlistPainelAberto())">
+      <button [class.active]="watchlistPainelAberto()" (click)="watchlistPainelAberto.set(!watchlistPainelAberto()); fecharMenuMobile()">
         <span class="nav-ico">📋</span>
         @if (!sidebarColapsada()) {
           <span>Watchlist</span>
@@ -102,6 +106,9 @@
   <!-- TOP UTILITY BAR -->
   <header class="app-header">
     <div class="header-left">
+      <button class="mobile-menu-btn" (click)="menuMobileAberto.set(!menuMobileAberto())" aria-label="Abrir menu">
+        ☰
+      </button>
       <div class="brand-text">
         <div class="brand-title-row">
           <h1 class="brand-title">LexFerreira <span class="brand-highlight">LegalOps</span></h1>
