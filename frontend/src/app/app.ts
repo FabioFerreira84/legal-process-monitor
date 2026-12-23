@@ -60,6 +60,11 @@ export class App implements OnInit {
   private readonly processoService = inject(ProcessoService);
   readonly realtime = inject(LegalOpsRealtimeService);
   sidebarColapsada = signal(false);
+  menuMobileAberto = signal(false);
+
+  fecharMenuMobile(): void {
+    this.menuMobileAberto.set(false);
+  }
 
   // Modo de Busca: CNJ ou OAB
   modoBusca = signal<'cnj' | 'oab'>('cnj');

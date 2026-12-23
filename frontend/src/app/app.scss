@@ -3785,10 +3785,113 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
+  overflow-x: clip;
 }
 
 .gestao-view-wrap {
   max-width: 1280px;
   width: 100%;
   margin: 0 auto 1.25rem;
+}
+
+.mobile-menu-btn {
+  display: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: rgba(30, 41, 59, 0.8);
+  color: #f8fafc;
+  font-size: 1.1rem;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.sidebar-backdrop {
+  display: none;
+}
+
+// Botões de ação no Dossiê: quebram de linha inteiros em vez de espremer texto
+.master-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+
+  .action-btn-watch,
+  .action-btn-print {
+    white-space: nowrap;
+  }
+}
+
+// Notebook compacto / Tablet paisagem (ex.: 1015px–1199px)
+@media (max-width: 1199px) {
+  .app-sidebar {
+    width: 204px;
+    min-width: 204px;
+    padding: 0.85rem 0.6rem;
+  }
+
+  .app-main-content {
+    padding-left: 1rem !important;
+    padding-right: 1rem !important;
+  }
+}
+
+// Mobile (< 768px): Sidebar vira drawer overlay com botão hambúrguer
+@media (max-width: 767px) {
+  .app-shell {
+    overflow-x: clip;
+  }
+
+  .mobile-menu-btn {
+    display: inline-flex;
+  }
+
+  .sidebar-collapse-btn {
+    display: none;
+  }
+
+  .app-sidebar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 260px;
+    min-width: 260px;
+    height: 100dvh;
+    transform: translateX(-100%);
+    transition: transform 0.22s ease;
+    box-shadow: 8px 0 32px rgba(0, 0, 0, 0.55);
+  }
+
+  .app-shell.mobile-open .app-sidebar {
+    transform: translateX(0);
+  }
+
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 6, 23, 0.72);
+    z-index: 110;
+  }
+
+  .app-header {
+    padding: 0.6rem 0.85rem;
+
+    .brand-subtitle {
+      display: none;
+    }
+
+    .brand-title {
+      font-size: 1rem !important;
+    }
+  }
+
+  .app-main-content {
+    padding: 0.85rem 0.75rem !important;
+  }
 }
