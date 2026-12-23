@@ -82,4 +82,100 @@ public class ApiIntegrationTests : IClassFixture<WebApplicationFactory<Program>>
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         response.Content.Headers.ContentType?.MediaType.Should().Be("application/problem+json");
     }
+
+    [Fact]
+    public async Task ExportarPdf_Valido_DeveRetornarPdfReal()
+    {
+        var response = await _client.GetAsync("/api/processos/2101760-84.2025.8.26.0000/exportar-pdf?dataMarco=2026-06-01&diasUteis=15&tribunal=TJSP&classe=Agravo");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.Content.Headers.ContentType?.MediaType.Should().Be("application/pdf");
+
+        var bytes = await response.Content.ReadAsByteArrayAsync();
+        bytes.Length.Should().BeGreaterThan(1000);
+        System.Text.Encoding.ASCII.GetString(bytes, 0, 5).Should().Be("%PDF-");
+    }
+
+    [Fact]
+    public async Task ExportarPdf_DataInvalida_DeveRetornarProblemDetails400()
+    {
+        var response = await _client.GetAsync("/api/processos/2101760-84.2025.8.26.0000/exportar-pdf?dataMarco=invalida&diasUteis=15");
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        response.Content.Headers.ContentType?.MediaType.Should().Be("application/problem+json");
+    }
+
+    [Fact]
+    public async Task Gestao_FluxoCompletoContatoLancamentoEResumo_DeveFuncionarIsoladoPorTenant()
+    {
+        var tenant = $"test-{Guid.NewGuid():N}"[..16];
+        using var reqContato = new HttpRequestMessage(HttpMethod.Post, "/api/gestao/contatos")
+        {
+            Content = JsonContent.Create(new
+            {
+                tipo = 0,
+                nome = "Cliente Teste Integracao",
+                documento = "11.111.111/0001-11",
+                email = "cliente@teste.example",
+                numeroProcessoPrincipal = "2101760-84.2025.8.26.0000"
+            })
+        };
+        reqContato.Headers.Add("X-Tenant-Id", tenant);
+        var respContato = await _client.SendAsync(reqContato);
+        respContato.StatusCode.Should().Be(HttpStatusCode.OK);
+        var contatoJson = await respContato.Content.ReadFromJsonAsync<JsonElement>();
+        var contatoId = contatoJson.GetProperty("id").GetString()!;
+
+        using var reqLanc = new HttpRequestMessage(HttpMethod.Post, "/api/gestao/lancamentos")
+        {
+            Content = JsonContent.Create(new
+            {
+                tipo = 0,
+                status = 1,
+                descricao = "Honorarios teste",
+                valor = 5000m,
+                dataVencimentoIso = "2026-12-20",
+                categoria = "Honorários",
+                contatoId,
+                numeroProcesso = "2101760-84.2025.8.26.0000"
+            })
+        };
+        reqLanc.Headers.Add("X-Tenant-Id", tenant);
+        var respLanc = await _client.SendAsync(reqLanc);
+        respLanc.StatusCode.Should().Be(HttpStatusCode.OK);
+        var lancJson = await respLanc.Content.ReadFromJsonAsync<JsonElement>();
+        var lancId = lancJson.GetProperty("id").GetString()!;
+
+        using var reqResumo = new HttpRequestMessage(HttpMethod.Get, "/api/gestao/resumo-financeiro");
+        reqResumo.Headers.Add("X-Tenant-Id", tenant);
+        var respResumo = await _client.SendAsync(reqResumo);
+        respResumo.StatusCode.Should().Be(HttpStatusCode.OK);
+        var resumo = await respResumo.Content.ReadFromJsonAsync<JsonElement>();
+        resumo.GetProperty("totalReceitasPagas").GetDecimal().Should().Be(5000m);
+        resumo.GetProperty("totalClientes").GetInt32().Should().Be(1);
+
+        using var delLanc = new HttpRequestMessage(HttpMethod.Delete, $"/api/gestao/lancamentos/{lancId}");
+        delLanc.Headers.Add("X-Tenant-Id", tenant);
+        (await _client.SendAsync(delLanc)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        using var delContato = new HttpRequestMessage(HttpMethod.Delete, $"/api/gestao/contatos/{contatoId}");
+        delContato.Headers.Add("X-Tenant-Id", tenant);
+        (await _client.SendAsync(delContato)).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task Gestao_LancamentoValorNegativo_DeveRetornarProblemDetails400()
+    {
+        var response = await _client.PostAsJsonAsync("/api/gestao/lancamentos", new
+        {
+            tipo = 0,
+            status = 0,
+            descricao = "Valor invalido",
+            valor = -10m,
+            dataVencimentoIso = "2026-12-20"
+        });
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        response.Content.Headers.ContentType?.MediaType.Should().Be("application/problem+json");
+    }
 }

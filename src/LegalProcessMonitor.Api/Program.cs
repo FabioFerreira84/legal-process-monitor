@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Threading.RateLimiting;
+using LegalProcessMonitor.Api.Hubs;
 using LegalProcessMonitor.Domain.Interfaces;
 using LegalProcessMonitor.Infrastructure.Configuration;
 using LegalProcessMonitor.Infrastructure.Connectors.Alerts;
@@ -9,6 +10,7 @@ using LegalProcessMonitor.Infrastructure.Connectors.Djen;
 using LegalProcessMonitor.Infrastructure.Connectors.Esaj;
 using LegalProcessMonitor.Infrastructure.Connectors.Inteligencia;
 using LegalProcessMonitor.Infrastructure.Connectors.Rj;
+using LegalProcessMonitor.Infrastructure.Documents;
 using LegalProcessMonitor.Infrastructure.Repositories;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -25,8 +27,11 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.Configure<DataJudSettings>(builder.Configuration.GetSection(DataJudSettings.SectionName));
 builder.Services.Configure<MongoSettings>(builder.Configuration.GetSection(MongoSettings.SectionName));
 
-// Configuração de Controllers, ProblemDetails (RFC 7807) e OpenAPI
+// Configuração de Controllers, SignalR, ProblemDetails (RFC 7807) e OpenAPI
 builder.Services.AddProblemDetails();
+builder.Services.AddSignalR();
+builder.Services.AddSingleton<ILegalOpsNotifier, SignalRLegalOpsNotifier>();
+builder.Services.AddSingleton<IDossiePdfGenerator, QuestPdfDossieGenerator>();
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
@@ -64,7 +69,8 @@ builder.Services.AddCors(options =>
     {
         policy.WithOrigins(allowedOrigins)
               .AllowAnyHeader()
-              .AllowAnyMethod();
+              .AllowAnyMethod()
+              .AllowCredentials();
     });
 });
 
@@ -108,6 +114,8 @@ var sqliteConnString = $"Data Source={sqlitePath}";
 
 builder.Services.AddSingleton<IWorkspaceRepository>(_ =>
     new SqliteWorkspaceRepository(sqliteConnString, semearDemoPadrao: true));
+builder.Services.AddSingleton<IGestaoEscritorioRepository>(_ =>
+    new SqliteGestaoEscritorioRepository(sqliteConnString, semearDemoPadrao: true));
 
 // Configuração de Persistência de Processos (MongoDB com Fallback Relacional Durável em SQLite)
 var activeStorageMode = "SQLite-WAL";
@@ -170,6 +178,7 @@ app.MapGet("/healthz", () => Results.Ok(new
 }));
 
 app.MapControllers();
+app.MapHub<LegalOpsHub>(LegalOpsHub.HubPath);
 
 app.Run();
 
