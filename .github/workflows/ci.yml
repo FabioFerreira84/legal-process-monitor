@@ -27,8 +27,16 @@ jobs:
       - name: Build Solution
         run: dotnet build LegalProcessMonitor.sln --configuration Release --no-restore
 
-      - name: Run xUnit Test Suite (42+ tests)
-        run: dotnet test tests/LegalProcessMonitor.Tests/LegalProcessMonitor.Tests.csproj --configuration Release --no-build --verbosity normal
+      - name: Run xUnit Test Suite with Coverage
+        run: dotnet test tests/LegalProcessMonitor.Tests/LegalProcessMonitor.Tests.csproj --configuration Release --no-build --verbosity normal --collect:"XPlat Code Coverage" --results-directory ./coverage
+
+      - name: Upload Coverage Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dotnet-coverage
+          path: ./coverage/**/coverage.cobertura.xml
+          if-no-files-found: warn
 
   frontend-angular:
     name: Frontend Angular 21 (Unit Tests & Build)

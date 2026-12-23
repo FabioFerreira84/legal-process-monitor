@@ -109,6 +109,7 @@ builder.Services.AddSingleton<IWorkspaceRepository>(_ =>
     new SqliteWorkspaceRepository(sqliteConnString, semearDemoPadrao: true));
 
 // Configuração de Persistência de Processos (MongoDB com Fallback Relacional Durável em SQLite)
+var activeStorageMode = "SQLite-WAL";
 var mongoSettings = builder.Configuration.GetSection(MongoSettings.SectionName).Get<MongoSettings>() ?? new MongoSettings();
 builder.Services.AddSingleton<IProcessoRepository>(sp =>
 {
@@ -124,11 +125,13 @@ builder.Services.AddSingleton<IProcessoRepository>(sp =>
 
         db.RunCommand<MongoDB.Bson.BsonDocument>(new MongoDB.Bson.BsonDocument("ping", 1));
 
+        activeStorageMode = "MongoDB";
         logger.LogInformation("Conectado ao MongoDB com sucesso em {DatabaseName}", mongoSettings.DatabaseName);
         return new MongoProcessoRepository(db, sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<MongoSettings>>(), logger);
     }
     catch (Exception ex)
     {
+        activeStorageMode = "SQLite-WAL";
         logger.LogInformation("MongoDB não configurado ({Msg}). Ativando repositório relacional SQLite durável em {SqlitePath}.", ex.Message, sqlitePath);
         return new SqliteProcessoRepository(sqliteConnString);
     }
@@ -153,19 +156,14 @@ app.Use(async (context, next) =>
 app.UseCors("AllowAngularDev");
 app.UseRateLimiter();
 
-// Endpoint de Healthcheck para Docker / Render / Fly.io / Load Balancers
-app.MapGet("/healthz", async (IWorkspaceRepository workspaceRepo) =>
+// Endpoint de Healthcheck para Docker / Render / Fly.io / Load Balancers (sem acoplar tenant específico)
+app.MapGet("/healthz", () => Results.Ok(new
 {
-    var estado = await workspaceRepo.ObterEstadoWorkspaceAsync("escritorio-ferreira");
-    return Results.Ok(new
-    {
-        status = "healthy",
-        service = "LegalProcessMonitor.Api",
-        storage = "SQLite-WAL",
-        watchlistDemoItens = estado.Watchlist.Count,
-        timestampUtc = DateTime.UtcNow
-    });
-});
+    status = "healthy",
+    service = "LegalProcessMonitor.Api",
+    storage = activeStorageMode,
+    timestampUtc = DateTime.UtcNow
+}));
 
 app.MapControllers();
 

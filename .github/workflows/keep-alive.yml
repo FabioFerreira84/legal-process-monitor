@@ -14,5 +14,5 @@ jobs:
       - name: Ping Legal Process Monitor API on Render
         run: |
           echo "Pinging Render backend during business hours..."
-          curl -sI -m 20 "https://legal-process-monitor-api.onrender.com/api/processos/ping" || true
+          curl -fsS --max-time 30 "https://legal-process-monitor-api.onrender.com/healthz" > /dev/null || true
           echo "Keep-alive ping sent."
