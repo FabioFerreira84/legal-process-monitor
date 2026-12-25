@@ -1,0 +1,28 @@
+/* LexFerreira Design System Tokens (v1.0) — Editorial Jurídico Moderno */
+:root {
+  --lex-bg-canvas: #090b10;
+  --lex-bg-surface: #111520;
+  --lex-bg-elevated: #171c2b;
+  --lex-border: #1f2637;
+  --lex-border-strong: #2e3852;
+
+  --lex-text-primary: #f1f5f9;
+  --lex-text-secondary: #94a3b8;
+  --lex-text-muted: #64748b;
+
+  --lex-primary: #2563eb;       /* Royal Steel */
+  --lex-primary-hover: #1d4ed8;
+  --lex-accent: #c9a24b;        /* Brushed Brass — sobriedade jurídica */
+
+  --lex-success: #10b981;
+  --lex-warning: #f59e0b;
+  --lex-danger: #ef4444;
+
+  --lex-font-sans: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  --lex-font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+.lex-tabular {
+  font-family: var(--lex-font-mono);
+  font-variant-numeric: tabular-nums;
+}

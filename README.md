@@ -1,102 +1,70 @@
-# ⚖️ LegalProcess Monitor
+# ⚖️ LexFerreira • LegalProcess Monitor (v3.5)
 
 [![Live Demo](https://img.shields.io/badge/Demo-GitHub%20Pages-brightgreen.svg)](https://fabioferreira84.github.io/legal-process-monitor/)
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/FabioFerreira84/legal-process-monitor)
 [![.NET 9](https://img.shields.io/badge/.NET-9.0-purple.svg)](https://dotnet.microsoft.com/)
-[![Angular](https://img.shields.io/badge/Angular-21-red.svg)](https://angular.dev/)
-[![MongoDB](https://img.shields.io/badge/MongoDB-NoSQL-green.svg)](https://www.mongodb.com/)
-[![Resilience](https://img.shields.io/badge/Resilience-Polly-blue.svg)](https://github.com/App-vNext/Polly)
-[![TDD](https://img.shields.io/badge/Tests-xUnit%20%26%20FluentAssertions-success.svg)]()
+[![Angular 21](https://img.shields.io/badge/Angular-21-red.svg)](https://angular.dev/)
+[![Tests](https://img.shields.io/badge/Tests-89%20xUnit%20%7C%209%20Front-success.svg)](#testes-e-qualidade)
 
-> 🌐 **Acesso Online (Live Demo):** [https://fabioferreira84.github.io/legal-process-monitor/](https://fabioferreira84.github.io/legal-process-monitor/)
+Plataforma LegalOps full-stack (Monólito Modular em **.NET 9** + **Angular 21**) focada em **controle auditável de prazos forenses**, **transparência para o cliente sem senha**, **rentabilidade real por processo** e **API aberta com isolamento multi-tenant**.
 
-Sistema distribuído e escalável para consulta, normalização e monitoramento de andamentos processuais de tribunais brasileiros, integrando a **API Oficial Pública do DataJud (CNJ)** e arquitetura extensível para web scrapers (ex: TJSP e-SAJ).
+## Arquitetura (Monólito Modular)
 
----
-
-## 🎯 Por que este projeto foi construído?
-
-A captura e acompanhamento de dados judiciais no Brasil é um dos desafios mais complexos de engenharia de software devido à fragmentação de sistemas (e-SAJ, PJe, Eproc, Projudi), instabilidades transitórias de rede e volumetria massiva de eventos não estruturados.
-
-Este projeto resolve essa dor através de:
-1. **Validação Matemática Rígida:** Value Object com implementação do algoritmo **Módulo 97 da Resolução CNJ nº 65/2008** para validação imediata de dígitos verificadores antes de qualquer chamada externa.
-2. **Resiliência Corporativa:** Chamadas HTTP protegidas por políticas do **Polly** com *exponential backoff* e mitigação de falhas transitórias (429, 502, 503, timeouts).
-3. **Persistência Flexível:** Repositório NoSQL em **MongoDB** para suportar a diversidade de metadados dos diferentes ramos da justiça, com fallback *in-memory* transparente para desenvolvimento local.
-4. **Interface Reativa & UX Moderna:** Single Page Application em **Angular 21** com máscara dinâmica de entrada, validação em tempo real e visualização em linha do tempo (*Timeline UI*).
-
----
-
-## 🏛️ Arquitetura da Solução
-
-O backend segue os preceitos de **Clean Architecture**, isolando as regras de negócio de detalhes de infraestrutura:
-
-```
-legal-process-monitor/
-├── src/
-│   ├── LegalProcessMonitor.Domain/          # Regras puras, Value Objects (CNJ Mod 97), Entidades
-│   ├── LegalProcessMonitor.Infrastructure/  # Conector DataJud (Polly), MongoDB Repository
-│   └── LegalProcessMonitor.Api/             # ASP.NET Core Web API, Controllers REST
-├── tests/
-│   └── LegalProcessMonitor.Tests/           # Testes unitários TDD (xUnit + FluentAssertions)
-└── frontend/                                # SPA em Angular 21 (Signals, RxJS, SCSS)
+```mermaid
+flowchart LR
+  UI["Angular 21\n(Sidebar responsiva + JWT Interceptor + SignalR)"] -->|HTTPS / REST + WS| API[".NET 9 API\n(JWT + RBAC + Serilog JSON + CorrelationId)"]
+  API --> HUB["SignalR Hub\n(/hubs/legalops)"]
+  API --> PDF["QuestPDF\n(Dossiê + Selo SHA-256)"]
+  API --> WORKER["BackgroundService\n(DjenSyncBackgroundWorker)"]
+  API --> DB[("MongoDB / SQLite-WAL\n(Append-Only Audit Triggers)")]
+  API --> PG[("PostgreSQL 16 + Redis 7\n(docker-compose / k8s ready)")]
+  API -->|Polly 8| EXT["Fontes Oficiais\n(DataJud / DJEN / e-SAJ)"]
 ```
 
-### Fluxo de Dados
+## Principais módulos entregues
 
-```
-[ Usuário / Frontend Angular ]
-              │ (GET /api/processos/{numeroProcesso})
-              ▼
-   [ ASP.NET Core Web API ]
-              │
-              ├──> [ Validação CNJ Módulo 97 (Domain) ]
-              │
-              ├──> [ MongoDB (Cache & Histórico) ] ── (Se já existir, retorna)
-              │
-              └──> [ Conector DataJud CNJ ] ────── (Com Polly Retry/Backoff)
-                            │
-                            ▼
-              [ API Pública do CNJ ]
-```
+- **Autenticação & Segurança (`AuthController`, `ITenantContext`):**
+  - `JWT HS256` + RBAC (`Admin`, `Advogado`, `Estagiario`), senhas em **PBKDF2-SHA256** (100k iterações + comparação em tempo constante).
+  - Prevenção de **IDOR**: requisições autenticadas derivam `tenant_id` e `conferidoPor` sempre dos claims assinados do JWT.
+  - Erros padronizados em **RFC 7807 (`ProblemDetails`)** + **Rate Limiting** por IP + **Security Headers**.
+- **Observabilidade & Infraestrutura:**
+  - **Serilog** estruturado (`CompactJsonFormatter`) + **`CorrelationIdMiddleware`** (`X-Correlation-Id`).
+  - Health checks nativos (`/health/live`, `/health/ready`, `/healthz`), `DjenSyncBackgroundWorker` configurável.
+  - **`docker-compose.yml`** com `postgres:16-alpine` e `redis:7-alpine` + manifestos **`k8s/`** (`deployment.yaml`, `service.yaml`).
+- **4 Pilares de Diferenciação Jurídica:**
+  1. **Margem Real por Processo (`GET /api/gestao/rentabilidade`):** cruza honorários − custas/despesas por CNJ e exibe tabela responsiva no `Financeiro`.
+  2. **Prazo Auditável (`POST /api/auditoria-prazos`):** hash **SHA-256** determinístico, tabela **append-only** com **triggers SQLite bloqueando `UPDATE`/`DELETE`**, e selo criptográfico no PDF (`QuestPDF`).
+  3. **Status Link sem senha + WhatsApp (`POST /api/status-links` / `GET /api/publico/status/{token}`):** token 256-bit CSPRNG armazenado apenas como hash SHA-256, expiração, revogação imediata e zero vazamento de dados internos.
+  4. **API Keys & Assistente com Fonte (`POST /api/api-keys` / `POST /api/assistente/consultar`):** chaves `lf_live_...` revogáveis e consultas estritamente ancoradas nos dados do próprio workspace (zero alucinação quando não há fonte).
+- **Tempo real & PDF próprio:**
+  - **SignalR** multi-tenant (`/hubs/legalops`) + **QuestPDF** (`GET /api/processos/{cnj}/exportar-pdf`).
+- **Gestão Comercial:** **Clientes**, **Fornecedores** e **Lançamentos Financeiros** vinculados a processos CNJ.
+- **Design System & Responsividade:** Tokens **LexFerreira** (`frontend/src/app/ui/tokens.css`), sidebar esquerda colapsável + drawer mobile, validado em `1440×900`, `1024×768` e `390×844`.
 
----
+## Decisões Arquiteturais (ADRs resumidas)
 
-## 🚀 Como Executar Localmente
+- **Monólito Modular em vez de 6 microsserviços:** mantém deploy simples, baixo custo e fronteiras limpas por módulo (`Auth`, `Gestao`, `Auditoria`, `StatusLinks`, `ApiKeys`, `Pdf`), pronto para extrair workers/serviços só quando houver carga real.
+- **Tokens e API Keys sempre hashed (`SHA-256`):** vazamento de banco não expõe links ativos nem chaves de integração.
+- **Imutabilidade no banco:** além do contrato C# append-only, triggers SQL impedem adulteração acidental ou maliciosa do histórico de prazos.
+- **Templates legais:** rascunhos de Termos e LGPD em `docs/legal/` (revisar com advogado/DPO antes de uso comercial).
 
-### Pré-requisitos
-* [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0)
-* [Node.js (v20+)](https://nodejs.org/)
-* *(Opcional)* MongoDB rodando localmente na porta 27017 (o sistema detecta automaticamente e utiliza repositório em memória caso o MongoDB esteja offline).
+## Testes e Qualidade
 
-### 1. Executando o Backend (.NET 9)
+- **Backend .NET 9:** `89/89` testes xUnit + `WebApplicationFactory<Program>` (`0` avisos / `0` erros em `Release`).
+- **Frontend Angular 21:** `9/9` testes unitários + `ng build` de produção.
+- **CI/CD:** GitHub Actions rodando build, testes e upload de cobertura (`dotnet-coverage`).
+
 ```bash
-cd src/LegalProcessMonitor.Api
-dotnet run
-```
-A API iniciará por padrão em `http://localhost:5000` (ou porta configurada no `launchSettings.json`).
+# Backend
+dotnet build LegalProcessMonitor.sln --configuration Release
+dotnet test tests/LegalProcessMonitor.Tests/LegalProcessMonitor.Tests.csproj --configuration Release
 
-### 2. Executando os Testes Unitários
-```bash
-dotnet test
-```
-
-### 3. Executando o Frontend (Angular 21)
-```bash
+# Frontend
 cd frontend
-npm install
-npm start
+npm ci
+npx tsx --test src/app/utils/calculadora-prazo.spec.ts
+npm run build
+
+# Docker Compose (API + PostgreSQL 16 + Redis 7)
+export JWT_SIGNING_KEY="defina-uma-chave-com-pelo-menos-32-caracteres"
+docker compose up --build
 ```
-Acesse a aplicação no seu navegador em: `http://localhost:4200`.
-
----
-
-## 🧪 Casos de Teste Válidos no Padrão CNJ
-
-Você pode testar a consulta com números no formato oficial:
-* **TJSP (Processo Real Ativo):** `2101760-84.2025.8.26.0000`
-* **TRF3 (Justiça Federal de SP/MS):** `5000001-80.2023.4.03.6100`
-
----
-
-## 📄 Licença
-Distribuído sob a licença MIT. Criado para fins demonstrativos e portfólio de engenharia de software de alta performance.
