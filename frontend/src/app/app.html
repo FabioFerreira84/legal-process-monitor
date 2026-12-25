@@ -491,16 +491,16 @@
             </div>
           </div>
 
-          <div class="proc-tags-bar" style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap;padding:0.55rem 0 0.25rem;">
+          <div class="proc-tags-bar">
             @for (tag of tagsProcesso(); track tag.id) {
-              <span class="proc-tag-chip" [style.border-color]="tag.corHex" style="display:inline-flex;align-items:center;gap:0.3rem;padding:0.18rem 0.55rem;border-radius:999px;border:1px solid #c9a24b;background:rgba(201,162,75,0.1);color:#f1f5f9;font-size:0.74rem;">
+              <span class="proc-tag-chip" [style.border-color]="tag.corHex">
                 <span>{{ tag.nome }}</span>
-                <button type="button" (click)="removerTagProcesso(tag.id)" title="Remover tag" style="background:none;border:none;color:#94a3b8;cursor:pointer;padding:0;line-height:1;font-size:0.85rem;">×</button>
+                <button type="button" class="proc-tag-remove" (click)="removerTagProcesso(tag.id)" title="Remover tag">×</button>
               </span>
             }
-            <form (ngSubmit)="adicionarTagProcesso()" style="display:inline-flex;align-items:center;gap:0.3rem;">
-              <input type="text" [(ngModel)]="novaTagNome" name="novaTagNome" placeholder="+ tag do processo" maxlength="32" style="padding:0.2rem 0.5rem;border-radius:999px;border:1px solid rgba(255,255,255,0.14);background:#090b10;color:#f1f5f9;font-size:0.73rem;width:130px;" />
-              <button type="submit" style="padding:0.2rem 0.55rem;border-radius:999px;border:1px solid rgba(201,162,75,0.45);background:transparent;color:#e5c982;font-size:0.72rem;cursor:pointer;">Adicionar</button>
+            <form class="proc-tag-form" (ngSubmit)="adicionarTagProcesso()">
+              <input type="text" class="proc-tag-input" [(ngModel)]="novaTagNome" name="novaTagNome" placeholder="+ tag do processo" maxlength="32" />
+              <button type="submit" class="proc-tag-add">Adicionar</button>
             </form>
           </div>
 

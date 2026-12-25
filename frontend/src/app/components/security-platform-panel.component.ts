@@ -2,6 +2,7 @@ import { Component, Input, OnInit, OnChanges, SimpleChanges, inject, signal } fr
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { API_BASE_URL } from '../tokens/api-base-url.token';
 
 interface ApiKeyMeta {
   id: string;
@@ -273,10 +274,7 @@ interface RegraAlertaDjen {
 })
 export class SecurityPlatformPanelComponent implements OnInit, OnChanges {
   private readonly http = inject(HttpClient);
-  private readonly baseUrl =
-    typeof window !== 'undefined' && window.location.hostname === 'localhost'
-      ? 'http://localhost:5000/api'
-      : 'https://legal-process-monitor-api.onrender.com/api';
+  private readonly baseUrl = inject(API_BASE_URL);
 
   @Input({ required: true }) modo: 'seguranca' | 'assistente' = 'seguranca';
   @Input({ required: true }) tenantId = 'escritorio-ferreira';
