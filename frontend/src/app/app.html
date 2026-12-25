@@ -495,6 +495,12 @@
             </div>
           </div>
 
+          @if (alertaExportacao(); as toast) {
+            <div class="export-toast" [class.is-error]="toast.tipo === 'erro'">
+              <span>{{ toast.texto }}</span>
+              <button type="button" (click)="alertaExportacao.set(null)" aria-label="Fechar aviso">×</button>
+            </div>
+          }
           <app-dossie-tags-bar [tenantId]="tenantIdAtivo()" [cnj]="proc.numeroCnjFormatado"></app-dossie-tags-bar>
 
           <!-- KEY METRICS ROW -->
@@ -2062,136 +2068,30 @@
     />
   }
 
-  <!-- MODAL DE GESTÃO MULTI-TENANT SaaS (ISOLAMENTO DE ESCRITÓRIO + WEBHOOK / TELEGRAM) -->
+  <!-- MODAL DE GESTÃO MULTI-TENANT SaaS (extraído para WorkspaceModalComponent) -->
   @if (modalWorkspaceAberto()) {
-    <div class="modal-backdrop animate-fade-in" (click)="modalWorkspaceAberto.set(false)">
-      <div class="magistrado-modal-card animate-slide-up" (click)="$event.stopPropagation()">
-        <div class="modal-close-header">
-          <span class="modal-badge-court">🏢 ARQUITETURA MULTI-TENANT SaaS • ISOLAMENTO POR ESCRITÓRIO (SQLITE WAL)</span>
-          <button class="close-btn" (click)="modalWorkspaceAberto.set(false)" type="button">✕</button>
-        </div>
-
-        <div style="margin-bottom: 16px;">
-          <h4 style="color: #f8fafc; margin-bottom: 6px;">1. Alternar Escritório Ativo (Tenant Isolation)</h4>
-          <p style="font-size: 0.8rem; color: #94a3b8; margin-bottom: 10px;">
-            Cada escritório possui Watchlist, Notas Internas de Juízo, Suspensões Forenses, Quadro Kanban e Radar DJEN estritamente isolados por <code>X-Tenant-Id</code>:
-          </p>
-          <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
-            @for (ws of workspacesPreset(); track ws.id) {
-              <button
-                type="button"
-                (click)="selecionarTenantWorkspace(ws.id)"
-                [style.background]="tenantIdAtivo() === ws.id ? 'rgba(79, 70, 229, 0.35)' : 'rgba(15, 23, 42, 0.8)'"
-                [style.borderColor]="tenantIdAtivo() === ws.id ? '#6366f1' : 'rgba(255,255,255,0.14)'"
-                style="padding: 8px 12px; border-radius: 8px; border: 1px solid; color: #f8fafc; font-size: 0.8rem; cursor: pointer; text-align: left;"
-              >
-                <strong>{{ ws.nome }}</strong>
-                <span style="display: block; font-size: 0.72rem; color: #94a3b8;">Tenant: {{ ws.id }} • OAB: {{ ws.oab }}</span>
-              </button>
-            }
-          </div>
-
-          <div style="display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; border-radius: 8px; background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(255,255,255,0.08);">
-            <input
-              type="text"
-              [ngModel]="novoTenantIdInput()"
-              (ngModelChange)="novoTenantIdInput.set($event)"
-              placeholder="Novo Tenant ID (ex: silva-advogados)"
-              style="flex: 1; min-width: 160px; padding: 7px 10px; border-radius: 6px; background: #0f172a; border: 1px solid rgba(255,255,255,0.16); color: #f8fafc; font-size: 0.8rem;"
-            />
-            <input
-              type="text"
-              [ngModel]="novoTenantNomeInput()"
-              (ngModelChange)="novoTenantNomeInput.set($event)"
-              placeholder="Nome do Escritório"
-              style="flex: 1; min-width: 180px; padding: 7px 10px; border-radius: 6px; background: #0f172a; border: 1px solid rgba(255,255,255,0.16); color: #f8fafc; font-size: 0.8rem;"
-            />
-            <button
-              type="button"
-              (click)="criarOuAlternarWorkspaceCustomizado()"
-              style="padding: 7px 14px; border-radius: 6px; background: #4f46e5; border: none; color: #fff; font-size: 0.8rem; font-weight: 600; cursor: pointer;"
-            >
-              + Criar / Acessar Tenant
-            </button>
-          </div>
-        </div>
-
-        <div style="border-top: 1px solid rgba(255,255,255,0.1); padding-top: 14px;">
-          <h4 style="color: #f8fafc; margin-bottom: 6px;">2. OABs Monitoradas & Alertas Externos do Escritório ({{ tenantIdAtivo() }})</h4>
-          <div style="display: grid; gap: 10px; margin-bottom: 12px;">
-            <div>
-              <label style="display: block; font-size: 0.76rem; color: #94a3b8; margin-bottom: 4px;">Nome Institucional do Escritório:</label>
-              <input
-                type="text"
-                [ngModel]="nomeEscritorioAtivo()"
-                (ngModelChange)="nomeEscritorioAtivo.set($event)"
-                style="width: 100%; padding: 8px 10px; border-radius: 6px; background: #0f172a; border: 1px solid rgba(255,255,255,0.16); color: #f8fafc; font-size: 0.82rem;"
-              />
-            </div>
-            <div>
-              <label style="display: block; font-size: 0.76rem; color: #94a3b8; margin-bottom: 4px;">Inscrições OAB para o Radar Diário DJEN (separadas por vírgula):</label>
-              <input
-                type="text"
-                [ngModel]="novoTenantOabInput()"
-                (ngModelChange)="novoTenantOabInput.set($event)"
-                placeholder="Ex: 238470/SP, 131627/SP"
-                style="width: 100%; padding: 8px 10px; border-radius: 6px; background: #0f172a; border: 1px solid rgba(255,255,255,0.16); color: #f8fafc; font-size: 0.82rem;"
-              />
-            </div>
-            <div>
-              <label style="display: block; font-size: 0.76rem; color: #94a3b8; margin-bottom: 4px;">Webhook Corporativo HTTPS (Slack / Teams / Discord / N8N — protegido contra SSRF):</label>
-              <input
-                type="url"
-                [ngModel]="webhookUrlInput()"
-                (ngModelChange)="webhookUrlInput.set($event)"
-                placeholder="https://hooks.slack.com/services/..."
-                style="width: 100%; padding: 8px 10px; border-radius: 6px; background: #0f172a; border: 1px solid rgba(255,255,255,0.16); color: #f8fafc; font-size: 0.82rem;"
-              />
-            </div>
-          </div>
-
-          @if (feedbackWorkspaceMsg()) {
-            <div style="margin-bottom: 10px; padding: 8px 12px; border-radius: 6px; background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(16, 185, 129, 0.4); color: #6ee7b7; font-size: 0.8rem;">
-              ✓ {{ feedbackWorkspaceMsg() }}
-            </div>
-          }
-
-          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-            <div style="display: flex; flex-wrap: wrap; gap: 8px;">
-              <button
-                type="button"
-                (click)="exportarBackupJsonWorkspace()"
-                style="padding: 8px 14px; border-radius: 8px; background: rgba(59, 130, 246, 0.2); border: 1px solid rgba(59, 130, 246, 0.5); color: #93c5fd; font-weight: 700; font-size: 0.78rem; cursor: pointer;"
-              >
-                💾 Exportar Backup Completo (.JSON)
-              </button>
-              <label
-                style="padding: 8px 14px; border-radius: 8px; background: rgba(139, 92, 246, 0.2); border: 1px solid rgba(139, 92, 246, 0.5); color: #ddd6fe; font-weight: 700; font-size: 0.78rem; cursor: pointer; display: inline-flex; align-items: center;"
-              >
-                📂 Restaurar Backup (.JSON)
-                <input
-                  type="file"
-                  accept=".json,application/json"
-                  (change)="importarBackupJsonWorkspace($event)"
-                  style="display: none;"
-                />
-              </label>
-            </div>
-            <div style="display: flex; gap: 10px;">
-              <button
-                type="button"
-                (click)="salvarConfiguracaoWorkspace()"
-                [disabled]="salvandoConfigWorkspace()"
-                style="padding: 8px 16px; border-radius: 8px; background: #10b981; border: none; color: #052e16; font-weight: 700; font-size: 0.82rem; cursor: pointer;"
-              >
-                Salvar Configurações do Tenant
-              </button>
-              <button class="btn-close-modal" (click)="modalWorkspaceAberto.set(false)" type="button">Fechar</button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+    <app-workspace-modal
+      [presets]="workspacesPreset()"
+      [tenantIdAtivo]="tenantIdAtivo()"
+      [novoTenantId]="novoTenantIdInput()"
+      [novoTenantNome]="novoTenantNomeInput()"
+      [nomeEscritorio]="nomeEscritorioAtivo()"
+      [novoTenantOab]="novoTenantOabInput()"
+      [webhookUrl]="webhookUrlInput()"
+      [feedback]="feedbackWorkspaceMsg()"
+      [salvando]="salvandoConfigWorkspace()"
+      (fechar)="modalWorkspaceAberto.set(false)"
+      (selecionarTenant)="selecionarTenantWorkspace($event)"
+      (novoTenantIdChange)="novoTenantIdInput.set($event)"
+      (novoTenantNomeChange)="novoTenantNomeInput.set($event)"
+      (criarTenant)="criarOuAlternarWorkspaceCustomizado()"
+      (nomeEscritorioChange)="nomeEscritorioAtivo.set($event)"
+      (novoTenantOabChange)="novoTenantOabInput.set($event)"
+      (webhookUrlChange)="webhookUrlInput.set($event)"
+      (exportarBackup)="exportarBackupJsonWorkspace()"
+      (importarBackup)="importarBackupJsonWorkspace($event)"
+      (salvar)="salvarConfiguracaoWorkspace()"
+    />
   }
 
   <!-- MODAL DE FICHA PATRIMONIAL / QSA DA PARTE ADVERSA (RECEITA FEDERAL BRASILAPI + QUERIDO DIÁRIO) -->
