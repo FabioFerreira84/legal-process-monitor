@@ -194,6 +194,19 @@
         />
       </section>
     }
+    @if (abaAtiva() === 'inbox') {
+      <section class="gestao-view-wrap">
+        <app-inbox-triagem-panel
+          [itensRadar]="itensRadar()"
+          [watchlist]="watchlist()"
+          [sincronizando]="sincronizandoRadarDjen()"
+          [diagnostico]="ultimoDiagnosticoRadar()"
+          (sincronizar)="sincronizarRadarDjenAgora()"
+          (converterEmTarefa)="converterItemRadarEmTarefa($event)"
+          (abrirWatchlist)="abrirItemDaWatchlist($event)"
+        />
+      </section>
+    }
     @if (abaAtiva() === 'seguranca') {
       <section class="gestao-view-wrap">
         <app-security-platform-panel

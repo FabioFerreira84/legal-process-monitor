@@ -16,6 +16,7 @@ import { FichaPatrimonialModalComponent } from './components/ficha-patrimonial-m
 import { MinutaModalComponent } from './components/minuta-modal.component';
 import { LiquidacaoModalComponent } from './components/liquidacao-modal.component';
 import { KanbanPanelComponent } from './components/kanban-panel.component';
+import { InboxTriagemPanelComponent } from './components/inbox-triagem-panel.component';
 import { JurisprudenciaPanelComponent } from './components/jurisprudencia-panel.component';
 import { JurimetriaTpuPanelComponent } from './components/jurimetria-tpu-panel.component';
 import {
@@ -66,7 +67,7 @@ export interface CnjDecodificado {
 @Component({
   selector: 'app-workspace',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, GestaoPanelComponent, SecurityPlatformPanelComponent, JurisprudenciaPanelComponent, JurimetriaTpuPanelComponent, DossieTagsBarComponent, ProdutividadePanelComponent, WatchlistDrawerComponent, RadarDjenDrawerComponent, WorkspaceModalComponent, FichaPatrimonialModalComponent, MinutaModalComponent, LiquidacaoModalComponent, KanbanPanelComponent],
+  imports: [CommonModule, FormsModule, RouterLink, GestaoPanelComponent, SecurityPlatformPanelComponent, JurisprudenciaPanelComponent, JurimetriaTpuPanelComponent, DossieTagsBarComponent, ProdutividadePanelComponent, WatchlistDrawerComponent, RadarDjenDrawerComponent, WorkspaceModalComponent, FichaPatrimonialModalComponent, MinutaModalComponent, LiquidacaoModalComponent, KanbanPanelComponent, InboxTriagemPanelComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss'
 })
@@ -114,7 +115,7 @@ export class App implements OnInit {
   private timerAtalhoG: ReturnType<typeof setTimeout> | null = null;
   processoAtual = signal<Processo | null>(null);
   advogadoCarteira = signal<AdvogadoCarteira | null>(null);
-  abaAtiva = signal<'capa' | 'documentos' | 'timeline' | 'inteligencia' | 'kanban' | 'teses' | 'contatos' | 'financeiro' | 'seguranca' | 'dados'>('capa');
+  abaAtiva = signal<'capa' | 'inbox' | 'documentos' | 'timeline' | 'inteligencia' | 'kanban' | 'teses' | 'contatos' | 'financeiro' | 'seguranca' | 'dados'>('capa');
 
   tituloPaginaAtiva = computed(() => {
     if (this.radarDjenPainelAberto() || this.watchlistPainelAberto()) return 'Inbox';
@@ -129,7 +130,8 @@ export class App implements OnInit {
   });
 
   abrirInbox(): void {
-    this.radarDjenPainelAberto.set(true);
+    this.abaAtiva.set('inbox');
+    this.radarDjenPainelAberto.set(false);
     this.watchlistPainelAberto.set(false);
     this.fecharMenuMobile();
   }
@@ -294,7 +296,7 @@ export class App implements OnInit {
 
   itemMenuAtivo(id: string): boolean {
     if (id === 'dossie') return this.abaAtiva() === 'capa' && !this.radarDjenPainelAberto() && !this.watchlistPainelAberto();
-    if (id === 'inbox') return this.radarDjenPainelAberto() || this.watchlistPainelAberto();
+    if (id === 'inbox') return this.abaAtiva() === 'inbox' || this.radarDjenPainelAberto() || this.watchlistPainelAberto();
     if (id === 'prazos') return this.abaAtiva() === 'kanban';
     if (id === 'contatos') return this.abaAtiva() === 'contatos';
     if (id === 'financeiro') return this.abaAtiva() === 'financeiro';
