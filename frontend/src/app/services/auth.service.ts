@@ -1,5 +1,6 @@
 import { Injectable, inject, signal, computed } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { API_BASE_URL } from '../tokens/api-base-url.token';
 import { Observable, tap } from 'rxjs';
 
 export interface UsuarioPublico {
@@ -22,10 +23,7 @@ const TOKEN_STORAGE_KEY = 'lexferreira_jwt';
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
-  private readonly baseUrl =
-    typeof window !== 'undefined' && window.location.hostname === 'localhost'
-      ? 'http://localhost:5000/api/auth'
-      : 'https://legal-process-monitor-api.onrender.com/api/auth';
+  private readonly baseUrl = `${inject(API_BASE_URL)}/auth`;
 
   readonly token = signal<string | null>(
     typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(TOKEN_STORAGE_KEY) : null

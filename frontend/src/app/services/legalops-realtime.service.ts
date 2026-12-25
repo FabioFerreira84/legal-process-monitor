@@ -1,6 +1,8 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import * as signalR from '@microsoft/signalr';
 import { LegalOpsEvento } from '../models/gestao.model';
+import { API_BASE_URL } from '../tokens/api-base-url.token';
+import { resolveHubUrlFromApiBase } from './legalops-realtime.utils';
 
 @Injectable({ providedIn: 'root' })
 export class LegalOpsRealtimeService {
@@ -11,10 +13,7 @@ export class LegalOpsRealtimeService {
   readonly ultimoEvento = signal<LegalOpsEvento | null>(null);
   readonly totalEventos = signal(0);
 
-  private readonly hubUrl =
-    typeof window !== 'undefined' && window.location.hostname === 'localhost'
-      ? 'http://localhost:5000/hubs/legalops'
-      : 'https://legal-process-monitor-api.onrender.com/hubs/legalops';
+  private readonly hubUrl = resolveHubUrlFromApiBase(inject(API_BASE_URL));
 
   async conectar(tenantId: string): Promise<void> {
     const normalizado = (tenantId || 'escritorio-ferreira').trim().toLowerCase();

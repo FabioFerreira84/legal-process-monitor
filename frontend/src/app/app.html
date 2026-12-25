@@ -2038,51 +2038,13 @@
     </div>
   }
 
-  <!-- DRAWER / PAINEL LATERAL DA WATCHLIST FORENSE -->
+  <!-- DRAWER / PAINEL LATERAL DA WATCHLIST FORENSE (extraído para WatchlistDrawerComponent) -->
   @if (watchlistPainelAberto()) {
-    <div class="watchlist-backdrop animate-fade-in" (click)="watchlistPainelAberto.set(false)">
-      <div class="watchlist-drawer animate-slide-left" (click)="$event.stopPropagation()">
-        <div class="drawer-header">
-          <div class="drawer-title-group">
-            <span class="icon">📋</span>
-            <div>
-              <h4>Watchlist Forense</h4>
-              <span class="sub">Processos monitorados em tempo real</span>
-            </div>
-          </div>
-          <button class="close-drawer-btn" (click)="watchlistPainelAberto.set(false)" type="button">✕</button>
-        </div>
-
-        <div class="drawer-body">
-          @if (watchlist().length === 0) {
-            <div class="empty-watchlist">
-              <span class="empty-icon">📭</span>
-              <p>Nenhum processo salvo na watchlist ainda.</p>
-              <small>Clique em <strong>+ Fixar na Watchlist</strong> em qualquer processo para acompanhar novas movimentações.</small>
-            </div>
-          } @else {
-            <div class="watchlist-items-list">
-              @for (item of watchlist(); track item.numeroCnjLimpo) {
-                <div class="watchlist-item-card" (click)="abrirItemDaWatchlist(item)">
-                  <div class="item-top">
-                    <span class="badge-tribunal">{{ item.tribunal }}</span>
-                    <span class="item-time">Salvo em {{ item.dataSalvo | date:'dd/MM' }}</span>
-                  </div>
-                  <strong class="item-cnj">{{ item.numeroCnjFormatado }}</strong>
-                  <span class="item-classe">{{ item.classe || 'Processo Judicial' }}</span>
-                  @if (item.ultimoAndamentoTitulo) {
-                    <div class="item-last-mov">
-                      <span class="dot-mov"></span>
-                      <span>{{ item.ultimoAndamentoTitulo }}</span>
-                    </div>
-                  }
-                </div>
-              }
-            </div>
-          }
-        </div>
-      </div>
-    </div>
+    <app-watchlist-drawer
+      [itens]="watchlist()"
+      (fechar)="watchlistPainelAberto.set(false)"
+      (selecionar)="abrirItemDaWatchlist($event)"
+    />
   }
 
   <!-- DRAWER DO RADAR DIÁRIO PROATIVO DJEN POR OAB -->
