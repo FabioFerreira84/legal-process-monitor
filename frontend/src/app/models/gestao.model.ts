@@ -52,3 +52,15 @@ export interface LegalOpsEvento {
   timestampUtc: string;
   dados?: unknown;
 }
+
+export interface RentabilidadeProcesso {
+  numeroProcesso: string;
+  receitasPagas: number;
+  receitasPendentes: number;
+  despesasPagas: number;
+  despesasPendentes: number;
+  margemRealizada: number;
+  margemProjetada: number;
+  percentualMargemRealizada?: number | null;
+  totalLancamentos: number;
+}

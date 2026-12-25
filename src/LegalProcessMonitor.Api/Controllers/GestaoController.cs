@@ -244,4 +244,19 @@ public sealed class GestaoController : ControllerBase
             return Problem(statusCode: StatusCodes.Status400BadRequest, title: "TenantId inválido", detail: ex.Message);
         }
     }
+
+    [HttpGet("rentabilidade")]
+    public async Task<IActionResult> ObterRentabilidadePorProcesso(CancellationToken ct = default)
+    {
+        try
+        {
+            var tenant = ResolverTenantId();
+            var lista = await _repository.ObterRentabilidadePorProcessoAsync(tenant, ct);
+            return Ok(lista);
+        }
+        catch (ArgumentException ex)
+        {
+            return Problem(statusCode: StatusCodes.Status400BadRequest, title: "TenantId inválido", detail: ex.Message);
+        }
+    }
 }

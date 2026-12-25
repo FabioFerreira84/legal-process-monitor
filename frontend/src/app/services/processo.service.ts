@@ -29,6 +29,7 @@ import {
 import {
   ContatoComercial,
   LancamentoFinanceiro,
+  RentabilidadeProcesso,
   ResumoFinanceiroEscritorio,
   StatusLancamentoFinanceiro,
   TipoContatoComercial,
@@ -691,6 +692,10 @@ export class ProcessoService {
 
   obterResumoFinanceiro(tenantId: string): Observable<ResumoFinanceiroEscritorio> {
     return this.http.get<ResumoFinanceiroEscritorio>(`${this.baseUrl}/gestao/resumo-financeiro`, this.headersTenant(tenantId));
+  }
+
+  obterRentabilidadePorProcesso(tenantId: string): Observable<RentabilidadeProcesso[]> {
+    return this.http.get<RentabilidadeProcesso[]>(`${this.baseUrl}/gestao/rentabilidade`, this.headersTenant(tenantId));
   }
 
   private normalizarNome(texto?: string): string {
