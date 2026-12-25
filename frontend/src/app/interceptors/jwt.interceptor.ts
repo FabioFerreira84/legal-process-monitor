@@ -1,6 +1,7 @@
 import { HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { AuthService } from '../services/auth.service';
+import { API_BASE_URL } from '../tokens/api-base-url.token';
 
 export const jwtInterceptor: HttpInterceptorFn = (req, next) => {
   const token = inject(AuthService).token();
@@ -8,11 +9,8 @@ export const jwtInterceptor: HttpInterceptorFn = (req, next) => {
     return next(req);
   }
 
-  const isOwnApi =
-    req.url.startsWith('http://localhost:5000/api') ||
-    req.url.startsWith('https://legal-process-monitor-api.onrender.com/api');
-
-  if (!isOwnApi) {
+  const baseUrl = inject(API_BASE_URL);
+  if (!req.url.startsWith(baseUrl)) {
     return next(req);
   }
 

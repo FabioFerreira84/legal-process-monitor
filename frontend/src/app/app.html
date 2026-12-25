@@ -215,6 +215,10 @@
       </section>
       <section class="gestao-view-wrap">
         <app-jurimetria-tpu-panel />
+        <app-produtividade-panel
+          [tenantId]="tenantIdAtivo()"
+          [cnj]="processoAtual()?.numeroCnjFormatado || numeroProcessoInput()"
+        />
       </section>
     }
     <section class="search-hero compact-hero">
@@ -491,18 +495,7 @@
             </div>
           </div>
 
-          <div class="proc-tags-bar">
-            @for (tag of tagsProcesso(); track tag.id) {
-              <span class="proc-tag-chip" [style.border-color]="tag.corHex">
-                <span>{{ tag.nome }}</span>
-                <button type="button" class="proc-tag-remove" (click)="removerTagProcesso(tag.id)" title="Remover tag">×</button>
-              </span>
-            }
-            <form class="proc-tag-form" (ngSubmit)="adicionarTagProcesso()">
-              <input type="text" class="proc-tag-input" [(ngModel)]="novaTagNome" name="novaTagNome" placeholder="+ tag do processo" maxlength="32" />
-              <button type="submit" class="proc-tag-add">Adicionar</button>
-            </form>
-          </div>
+          <app-dossie-tags-bar [tenantId]="tenantIdAtivo()" [cnj]="proc.numeroCnjFormatado"></app-dossie-tags-bar>
 
           <!-- KEY METRICS ROW -->
           <div class="key-metrics-grid">
