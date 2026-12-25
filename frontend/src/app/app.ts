@@ -120,6 +120,149 @@ export class App implements OnInit {
     this.watchlistPainelAberto.set(false);
     this.fecharMenuMobile();
   }
+
+  // Personalização do menu lateral (reordenação drag-and-drop e visibilidade por workspace)
+  private readonly menuPadrao = ['dossie', 'inbox', 'prazos', 'contatos', 'financeiro', 'base'] as const;
+  personalizandoMenu = signal(false);
+  menuArrastando = signal<string | null>(null);
+  ordemMenuSidebar = signal<string[]>([...this.menuPadrao]);
+  itensMenuOcultos = signal<string[]>([]);
+
+  itensMenuVisiveis = computed(() => {
+    const ocultos = new Set(this.itensMenuOcultos());
+    const editando = this.personalizandoMenu();
+    return this.ordemMenuSidebar().filter(id => editando || !ocultos.has(id));
+  });
+
+  private chavePrefsMenu(): string {
+    return `lexferreira_sidebar_prefs_${this.tenantIdAtivo()}`;
+  }
+
+  private carregarPrefsMenu(): void {
+    try {
+      const raw = localStorage.getItem(this.chavePrefsMenu());
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as { ordem?: string[]; ocultos?: string[] };
+      const validos = new Set<string>(this.menuPadrao);
+      if (Array.isArray(parsed.ordem)) {
+        const filtrada = parsed.ordem.filter(id => validos.has(id));
+        const faltantes = this.menuPadrao.filter(id => !filtrada.includes(id));
+        this.ordemMenuSidebar.set([...filtrada, ...faltantes]);
+      }
+      if (Array.isArray(parsed.ocultos)) {
+        this.itensMenuOcultos.set(parsed.ocultos.filter(id => validos.has(id) && id !== 'dossie'));
+      }
+    } catch {
+      // ignora preferência inválida
+    }
+  }
+
+  private salvarPrefsMenu(): void {
+    try {
+      localStorage.setItem(
+        this.chavePrefsMenu(),
+        JSON.stringify({ ordem: this.ordemMenuSidebar(), ocultos: this.itensMenuOcultos() })
+      );
+    } catch {
+      // storage indisponível
+    }
+  }
+
+  iniciarDragMenu(id: string): void {
+    if (!this.personalizandoMenu()) return;
+    this.menuArrastando.set(id);
+  }
+
+  soltarItemMenu(destinoId: string, event: DragEvent): void {
+    event.preventDefault();
+    const origemId = this.menuArrastando();
+    this.menuArrastando.set(null);
+    if (!this.personalizandoMenu() || !origemId || origemId === destinoId) return;
+
+    const atual = [...this.ordemMenuSidebar()];
+    const idxOrigem = atual.indexOf(origemId);
+    const idxDestino = atual.indexOf(destinoId);
+    if (idxOrigem < 0 || idxDestino < 0) return;
+
+    const [movido] = atual.splice(idxOrigem, 1);
+    atual.splice(idxDestino, 0, movido);
+    this.ordemMenuSidebar.set(atual);
+    this.salvarPrefsMenu();
+  }
+
+  alternarVisibilidadeMenu(id: string, event: Event): void {
+    event.stopPropagation();
+    if (id === 'dossie') return; // mantém tela principal sempre acessível
+    const atual = new Set(this.itensMenuOcultos());
+    if (atual.has(id)) atual.delete(id);
+    else atual.add(id);
+    this.itensMenuOcultos.set([...atual]);
+    this.salvarPrefsMenu();
+  }
+
+  itemMenuOculto(id: string): boolean {
+    return this.itensMenuOcultos().includes(id);
+  }
+
+  restaurarMenuPadrao(): void {
+    this.ordemMenuSidebar.set([...this.menuPadrao]);
+    this.itensMenuOcultos.set([]);
+    this.salvarPrefsMenu();
+  }
+
+  rotuloMenu(id: string): string {
+    switch (id) {
+      case 'dossie': return 'Dossiê';
+      case 'inbox': return 'Inbox';
+      case 'prazos': return 'Prazos';
+      case 'contatos': return 'Contatos';
+      case 'financeiro': return 'Financeiro';
+      case 'base': return 'Base & IA';
+      default: return id;
+    }
+  }
+
+  badgeMenu(id: string): number {
+    if (id === 'inbox') return this.itensRadar().length + this.watchlist().length;
+    if (id === 'prazos') return this.tarefasKanban().length;
+    if (id === 'base') return this.tesesJuridicas().length;
+    return 0;
+  }
+
+  itemMenuAtivo(id: string): boolean {
+    if (id === 'dossie') return this.abaAtiva() === 'capa' && !this.radarDjenPainelAberto() && !this.watchlistPainelAberto();
+    if (id === 'inbox') return this.radarDjenPainelAberto() || this.watchlistPainelAberto();
+    if (id === 'prazos') return this.abaAtiva() === 'kanban';
+    if (id === 'contatos') return this.abaAtiva() === 'contatos';
+    if (id === 'financeiro') return this.abaAtiva() === 'financeiro';
+    if (id === 'base') return this.abaAtiva() === 'teses';
+    return false;
+  }
+
+  selecionarItemMenu(id: string): void {
+    if (this.personalizandoMenu()) return;
+    if (id === 'inbox') {
+      this.abrirInbox();
+      return;
+    }
+    this.radarDjenPainelAberto.set(false);
+    this.watchlistPainelAberto.set(false);
+    if (id === 'dossie') this.abaAtiva.set('capa');
+    else if (id === 'prazos') this.abaAtiva.set('kanban');
+    else if (id === 'contatos') this.abaAtiva.set('contatos');
+    else if (id === 'financeiro') this.abaAtiva.set('financeiro');
+    else if (id === 'base') this.abaAtiva.set('teses');
+    this.fecharMenuMobile();
+  }
+
+  rotuloNivelRisco(nivel: string): string {
+    switch (nivel) {
+      case 'critico': return 'CRÍTICO';
+      case 'atencao': return 'ATENÇÃO';
+      case 'favoravel': return 'FAVORÁVEL';
+      default: return 'INFORMATIVO';
+    }
+  }
   filtroTextoTimeline = signal('');
   copiado = signal(false);
   whatsappCopiado = signal(false);
@@ -865,6 +1008,7 @@ export class App implements OnInit {
 
   ngOnInit() {
     this.carregarTenantSalvo();
+    this.carregarPrefsMenu();
     this.carregarHistorico();
     this.pesquisaUnificadaInput.set(this.numeroProcessoInput());
     this.carregarWorkspaceMultiTenant(this.tenantIdAtivo());
