@@ -163,6 +163,8 @@ builder.Services.AddSingleton<IUsuarioRepository>(_ =>
     new SqliteUsuarioRepository(sqliteConnString));
 builder.Services.AddSingleton<IAuditoriaPrazoRepository>(_ =>
     new SqliteAuditoriaPrazoRepository(sqliteConnString));
+builder.Services.AddSingleton<IStatusLinkRepository>(_ =>
+    new SqliteStatusLinkRepository(sqliteConnString));
 
 // Configuração de Persistência de Processos (MongoDB com Fallback Relacional Durável em SQLite)
 var activeStorageMode = "SQLite-WAL";
