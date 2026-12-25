@@ -12,6 +12,9 @@ import { ProdutividadePanelComponent } from './components/produtividade-panel.co
 import { WatchlistDrawerComponent } from './components/watchlist-drawer.component';
 import { RadarDjenDrawerComponent } from './components/radar-djen-drawer.component';
 import { WorkspaceModalComponent } from './components/workspace-modal.component';
+import { FichaPatrimonialModalComponent } from './components/ficha-patrimonial-modal.component';
+import { MinutaModalComponent } from './components/minuta-modal.component';
+import { LiquidacaoModalComponent } from './components/liquidacao-modal.component';
 import { JurisprudenciaPanelComponent } from './components/jurisprudencia-panel.component';
 import { JurimetriaTpuPanelComponent } from './components/jurimetria-tpu-panel.component';
 import {
@@ -62,7 +65,7 @@ export interface CnjDecodificado {
 @Component({
   selector: 'app-workspace',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, GestaoPanelComponent, SecurityPlatformPanelComponent, JurisprudenciaPanelComponent, JurimetriaTpuPanelComponent, DossieTagsBarComponent, ProdutividadePanelComponent, WatchlistDrawerComponent, RadarDjenDrawerComponent, WorkspaceModalComponent],
+  imports: [CommonModule, FormsModule, RouterLink, GestaoPanelComponent, SecurityPlatformPanelComponent, JurisprudenciaPanelComponent, JurimetriaTpuPanelComponent, DossieTagsBarComponent, ProdutividadePanelComponent, WatchlistDrawerComponent, RadarDjenDrawerComponent, WorkspaceModalComponent, FichaPatrimonialModalComponent, MinutaModalComponent, LiquidacaoModalComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss'
 })
