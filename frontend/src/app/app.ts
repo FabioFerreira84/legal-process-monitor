@@ -100,6 +100,18 @@ export class App implements OnInit {
   advogadoCarteira = signal<AdvogadoCarteira | null>(null);
   abaAtiva = signal<'capa' | 'documentos' | 'timeline' | 'inteligencia' | 'kanban' | 'teses' | 'contatos' | 'financeiro' | 'seguranca' | 'dados'>('capa');
 
+  tituloPaginaAtiva = computed(() => {
+    if (this.radarDjenPainelAberto() || this.watchlistPainelAberto()) return 'Inbox';
+    switch (this.abaAtiva()) {
+      case 'kanban': return 'Prazos';
+      case 'contatos': return 'Contatos';
+      case 'financeiro': return 'Financeiro';
+      case 'teses': return 'Base & IA';
+      case 'seguranca': return 'API & Segurança';
+      default: return 'Dossiê';
+    }
+  });
+
   abrirInbox(): void {
     this.radarDjenPainelAberto.set(true);
     this.watchlistPainelAberto.set(false);
