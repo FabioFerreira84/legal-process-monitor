@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using LegalProcessMonitor.Domain.Entities;
 using LegalProcessMonitor.Domain.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
@@ -85,8 +86,11 @@ public sealed class TpuController : ControllerBase
     /// Importa ou atualiza em lote itens oficiais das Tabelas Processuais Unificadas (TPU/CNJ).
     /// </summary>
     [HttpPost("importar")]
+    [Authorize(Roles = PerfisUsuario.Admin)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> ImportarLote(
         [FromBody] IReadOnlyList<ItemTabelaTpu> itens,
         CancellationToken ct = default)

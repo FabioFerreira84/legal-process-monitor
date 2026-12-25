@@ -8,6 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using LegalProcessMonitor.Domain.Entities;
 using LegalProcessMonitor.Domain.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.Sqlite;
@@ -108,7 +109,10 @@ public sealed class GovernancaController : ControllerBase
     /// Executa backup consistente online do SQLite via VACUUM INTO com checksum SHA-256.
     /// </summary>
     [HttpPost("backup-sqlite")]
+    [Authorize(Roles = PerfisUsuario.Admin)]
     [ProducesResponseType(typeof(ResultadoBackupSqlite), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<ActionResult<ResultadoBackupSqlite>> ExecutarBackupSqlite(CancellationToken ct = default)
     {
         var sqlitePath = _config["Sqlite:DatabasePath"]
