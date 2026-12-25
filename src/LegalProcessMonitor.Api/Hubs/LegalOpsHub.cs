@@ -14,15 +14,28 @@ public sealed class LegalOpsHub : Hub
 
     public static string NomeGrupoTenant(string tenantId) => $"tenant:{tenantId}";
 
+    private string ResolverTenantSeguro(string tenantIdSolicitado)
+    {
+        // Anti-IDOR: se autenticado via JWT, o claim tenant_id assinado prevalece SEMPRE sobre o argumento do cliente
+        if (Context.User?.Identity?.IsAuthenticated == true)
+        {
+            var claimTenant = Context.User.FindFirst("tenant_id")?.Value;
+            if (!string.IsNullOrWhiteSpace(claimTenant))
+                return TenantValidador.NormalizarEValidar(claimTenant);
+        }
+
+        return TenantValidador.NormalizarEValidar(tenantIdSolicitado);
+    }
+
     public async Task EntrarNoWorkspace(string tenantId)
     {
-        var normalizado = TenantValidador.NormalizarEValidar(tenantId);
+        var normalizado = ResolverTenantSeguro(tenantId);
         await Groups.AddToGroupAsync(Context.ConnectionId, NomeGrupoTenant(normalizado));
     }
 
     public async Task SairDoWorkspace(string tenantId)
     {
-        var normalizado = TenantValidador.NormalizarEValidar(tenantId);
+        var normalizado = ResolverTenantSeguro(tenantId);
         await Groups.RemoveFromGroupAsync(Context.ConnectionId, NomeGrupoTenant(normalizado));
     }
 }
