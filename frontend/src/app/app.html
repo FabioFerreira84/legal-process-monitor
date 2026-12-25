@@ -732,19 +732,17 @@
                 </div>
                 <div class="capa-cell">
                   <label>Valor da Causa & Liquidação (Lei 14.905/2024)</label>
-                  <div class="val highlight-gold" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+                  <div class="val highlight-gold lex-u-1">
                     <div>
                       @if (proc.valorCausa !== null && proc.valorCausa !== undefined) {
                         {{ proc.valorCausa | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}
                       } @else {
-                        <span style="color: #94a3b8; font-weight: 500;">Não informado pela fonte pública</span>
+                        <span class="lex-u-2">Não informado pela fonte pública</span>
                       }
                     </div>
                     <button
                       type="button"
-                      (click)="abrirCalculadoraFinanceiraBacen()"
-                      style="padding: 4px 10px; border-radius: 6px; background: rgba(245, 158, 11, 0.22); border: 1px solid rgba(245, 158, 11, 0.55); color: #fcd34d; font-size: 0.74rem; font-weight: 700; cursor: pointer;"
-                    >
+                      (click)="abrirCalculadoraFinanceiraBacen()" class="lex-u-3">
                       💰 Atualizar IPCA/SELIC (Bacen) + Honorários
                     </button>
                   </div>
@@ -777,13 +775,11 @@
                         <span class="adv-icon">⚖️ {{ env.papel?.includes('Causa Própria') ? 'Patrona em Causa Própria:' : (env.tipoPolo === 'Ativo' ? 'Patrono(a) do Autor:' : 'Advogado(a) de Defesa:') }}</span>
                         <span class="adv-nome">{{ env.oab || 'Patrono Habilitado nos Autos com Procuração' }}</span>
                       </div>
-                      <div class="intimacao-eletronica-row" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px;">
+                      <div class="intimacao-eletronica-row lex-u-4">
                         <span><span class="check-icon">✓</span> Intimação Eletrônica Ativa via Portal do Tribunal</span>
                         <button
                           type="button"
-                          (click)="abrirFichaPatrimonialParte(env.nome)"
-                          style="padding: 4px 10px; border-radius: 6px; background: rgba(59, 130, 246, 0.2); border: 1px solid rgba(59, 130, 246, 0.45); color: #93c5fd; font-size: 0.75rem; font-weight: 600; cursor: pointer;"
-                        >
+                          (click)="abrirFichaPatrimonialParte(env.nome)" class="lex-u-5">
                           🏢 Ficha Patrimonial / QSA & Diários Oficiais
                         </button>
                       </div>
@@ -836,38 +832,33 @@
 
               <!-- CONTROLES INTERATIVOS DE SIMULAÇÃO DE PRAZO -->
               @if (termoFatalCalculado(); as prazo) {
-                <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; align-items: center;">
-                  <span style="font-size: 0.78rem; color: #94a3b8; font-weight: 600; margin-right: 4px;">Simular Prazo:</span>
+                <div class="lex-u-6">
+                  <span class="lex-u-7">Simular Prazo:</span>
                   <button type="button" (click)="selecionarPrazoBase(5)"
                     [style.background]="prazo.diasPrazoBase === 5 ? 'rgba(59, 130, 246, 0.25)' : 'rgba(255,255,255,0.04)'"
-                    [style.borderColor]="prazo.diasPrazoBase === 5 ? '#3b82f6' : 'rgba(255,255,255,0.12)'"
-                    style="padding: 5px 11px; border-radius: 6px; border: 1px solid; color: #e2e8f0; font-size: 0.78rem; cursor: pointer;">
+                    [style.borderColor]="prazo.diasPrazoBase === 5 ? '#3b82f6' : 'rgba(255,255,255,0.12)'" class="lex-u-8">
                     5 dias úteis (Embargos)
                   </button>
                   <button type="button" (click)="selecionarPrazoBase(10)"
                     [style.background]="prazo.diasPrazoBase === 10 ? 'rgba(59, 130, 246, 0.25)' : 'rgba(255,255,255,0.04)'"
-                    [style.borderColor]="prazo.diasPrazoBase === 10 ? '#3b82f6' : 'rgba(255,255,255,0.12)'"
-                    style="padding: 5px 11px; border-radius: 6px; border: 1px solid; color: #e2e8f0; font-size: 0.78rem; cursor: pointer;">
+                    [style.borderColor]="prazo.diasPrazoBase === 10 ? '#3b82f6' : 'rgba(255,255,255,0.12)'" class="lex-u-8">
                     10 dias úteis (Informações/MS)
                   </button>
                   <button type="button" (click)="selecionarPrazoBase(15)"
                     [style.background]="prazo.diasPrazoBase === 15 ? 'rgba(59, 130, 246, 0.25)' : 'rgba(255,255,255,0.04)'"
-                    [style.borderColor]="prazo.diasPrazoBase === 15 ? '#3b82f6' : 'rgba(255,255,255,0.12)'"
-                    style="padding: 5px 11px; border-radius: 6px; border: 1px solid; color: #e2e8f0; font-size: 0.78rem; cursor: pointer;">
+                    [style.borderColor]="prazo.diasPrazoBase === 15 ? '#3b82f6' : 'rgba(255,255,255,0.12)'" class="lex-u-8">
                     15 dias úteis (Recurso/Geral)
                   </button>
 
                   <button type="button" (click)="alternarModoDjen()"
                     [style.background]="ehDisponibilizacaoDjenAtivo() ? 'rgba(16, 185, 129, 0.2)' : 'rgba(255,255,255,0.04)'"
-                    [style.borderColor]="ehDisponibilizacaoDjenAtivo() ? '#10b981' : 'rgba(255,255,255,0.12)'"
-                    style="padding: 5px 11px; border-radius: 6px; border: 1px solid; color: #e2e8f0; font-size: 0.78rem; cursor: pointer;">
+                    [style.borderColor]="ehDisponibilizacaoDjenAtivo() ? '#10b981' : 'rgba(255,255,255,0.12)'" class="lex-u-8">
                     {{ ehDisponibilizacaoDjenAtivo() ? '✓ Sistemática DJEN (Disp. → Pub. D+1 → Início D+2)' : 'Intimação Direta (Início D+1)' }}
                   </button>
 
                   <button type="button" (click)="alternarPrazoEmDobro()"
                     [style.background]="prazoEmDobroAtivo() ? 'rgba(245, 158, 11, 0.22)' : 'rgba(255,255,255,0.04)'"
-                    [style.borderColor]="prazoEmDobroAtivo() ? '#f59e0b' : 'rgba(255,255,255,0.12)'"
-                    style="padding: 5px 11px; border-radius: 6px; border: 1px solid; color: #e2e8f0; font-size: 0.78rem; cursor: pointer;">
+                    [style.borderColor]="prazoEmDobroAtivo() ? '#f59e0b' : 'rgba(255,255,255,0.12)'" class="lex-u-8">
                     {{ prazoEmDobroAtivo() ? '✓ Prazo em Dobro Ativo (Art. 183/186 CPC)' : 'Prazo Simples (Ativar Dobro Art. 183/186)' }}
                   </button>
                 </div>
@@ -891,13 +882,13 @@
                   </div>
                 </div>
 
-                <div style="margin: 10px 0 14px; font-size: 0.8rem; color: #94a3b8;">
+                <div class="lex-u-9">
                   <strong>Fundamento Legal:</strong> {{ prazo.baseLegal }}
                   @if (prazo.feriadosConsiderados && prazo.feriadosConsiderados.length > 0) {
-                    <div style="margin-top: 6px; color: #fcd34d;">
+                    <div class="lex-u-10">
                       📅 <strong>Feriados / Suspensões deduzidos no período:</strong>
                       @for (fer of prazo.feriadosConsiderados; track fer.data) {
-                        <span style="display: inline-block; margin-left: 6px; margin-bottom: 4px; padding: 2px 7px; border-radius: 4px; background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.3);">
+                        <span class="lex-u-11">
                           {{ fer.data }} — {{ fer.descricao }}
                         </span>
                       }
@@ -906,42 +897,34 @@
                 </div>
 
                 <!-- BARRA DE AÇÕES EXECUTIVAS DO PRAZO: AGENDA .ICS, GOOGLE CALENDAR, KANBAN & SUSPENSÕES LOCAIS -->
-                <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; padding: 12px; border-radius: 10px; background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(255,255,255,0.08); align-items: center;">
+                <div class="lex-u-12">
                   <button
                     type="button"
-                    (click)="exportarPrazoIcs()"
-                    style="padding: 8px 14px; border-radius: 8px; background: rgba(59, 130, 246, 0.2); border: 1px solid rgba(59, 130, 246, 0.45); color: #93c5fd; font-size: 0.82rem; font-weight: 600; cursor: pointer;"
-                  >
+                    (click)="exportarPrazoIcs()" class="lex-u-13">
                     📅 Exportar Agenda .ICS (Outlook / Apple • Alarmes D-2 e D-1)
                   </button>
 
                   <a
                     [href]="urlGoogleCalendarPrazo()"
                     target="_blank"
-                    rel="noopener"
-                    style="padding: 8px 14px; border-radius: 8px; background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(16, 185, 129, 0.4); color: #6ee7b7; font-size: 0.82rem; font-weight: 600; text-decoration: none;"
-                  >
+                    rel="noopener" class="lex-u-14">
                     🗓️ Adicionar ao Google Calendar (1 Clique) ↗
                   </a>
 
                   <button
                     type="button"
-                    (click)="criarTarefaAPartirDaCalculadora()"
-                    style="padding: 8px 14px; border-radius: 8px; background: rgba(139, 92, 246, 0.22); border: 1px solid rgba(139, 92, 246, 0.5); color: #ddd6fe; font-size: 0.82rem; font-weight: 600; cursor: pointer;"
-                  >
+                    (click)="criarTarefaAPartirDaCalculadora()" class="lex-u-15">
                     📋 Enviar Prazo para o Quadro Kanban
                   </button>
 
                   <button
                     type="button"
-                    (click)="formSuspensaoAberto.set(!formSuspensaoAberto())"
-                    style="padding: 8px 14px; border-radius: 8px; background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.35); color: #fcd34d; font-size: 0.82rem; font-weight: 600; cursor: pointer;"
-                  >
+                    (click)="formSuspensaoAberto.set(!formSuspensaoAberto())" class="lex-u-16">
                     ⚙️ Suspensões Locais / Provimentos ({{ suspensoesLocais().length }})
                   </button>
 
                   @if (tarefaCriadaFeedback()) {
-                    <span style="color: #10b981; font-size: 0.82rem; font-weight: 700;">
+                    <span class="lex-u-17">
                       ✓ Prazo enviado para o Quadro Kanban do Escritório!
                     </span>
                   }
@@ -949,55 +932,45 @@
 
                 <!-- GERENCIADOR DE SUSPENSÕES FORENSES LOCAIS / PROVIMENTOS AVULSOS DO ESCRITÓRIO -->
                 @if (formSuspensaoAberto()) {
-                  <div style="margin-bottom: 16px; padding: 14px; border-radius: 10px; background: rgba(30, 41, 59, 0.75); border: 1px solid rgba(245, 158, 11, 0.35);">
-                    <div style="font-size: 0.84rem; color: #f8fafc; font-weight: 700; margin-bottom: 6px;">
+                  <div class="lex-u-18">
+                    <div class="lex-u-19">
                       🏛️ Cadastro de Suspensões Forenses Locais & Indisponibilidades ({{ nomeEscritorioAtivo() }})
                     </div>
-                    <p style="font-size: 0.78rem; color: #94a3b8; margin-bottom: 10px;">
+                    <p class="lex-u-20">
                       Adicione feriados municipais do interior, suspensões por Provimento CSM ou certidões de indisponibilidade do sistema (Art. 224, § 1º CPC). A calculadora recalcula o termo fatal imediatamente.
                     </p>
-                    <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
+                    <div class="lex-u-21">
                       <input
                         type="date"
                         [ngModel]="novaSuspensaoDataInput()"
-                        (ngModelChange)="novaSuspensaoDataInput.set($event)"
-                        style="padding: 7px 10px; border-radius: 6px; background: #0f172a; border: 1px solid rgba(255,255,255,0.18); color: #f8fafc; font-size: 0.82rem;"
-                      />
+                        (ngModelChange)="novaSuspensaoDataInput.set($event)" class="lex-u-22" />
                       <input
                         type="text"
                         [ngModel]="novaSuspensaoDescricaoInput()"
                         (ngModelChange)="novaSuspensaoDescricaoInput.set($event)"
-                        placeholder="Ex: Provimento CSM nº 2.750/2026 - Indisponibilidade e-SAJ ou Feriado Municipal de Guarulhos"
-                        style="flex: 1; min-width: 260px; padding: 7px 10px; border-radius: 6px; background: #0f172a; border: 1px solid rgba(255,255,255,0.18); color: #f8fafc; font-size: 0.82rem;"
-                      />
+                        placeholder="Ex: Provimento CSM nº 2.750/2026 - Indisponibilidade e-SAJ ou Feriado Municipal de Guarulhos" class="lex-u-23" />
                       <button
                         type="button"
-                        (click)="adicionarSuspensaoLocal()"
-                        style="padding: 7px 14px; border-radius: 6px; background: #d97706; border: none; color: #fff; font-size: 0.82rem; font-weight: 600; cursor: pointer;"
-                      >
+                        (click)="adicionarSuspensaoLocal()" class="lex-u-24">
                         + Registrar Suspensão
                       </button>
                       <button
                         type="button"
                         (click)="sincronizarFeriadosForensesOficiais()"
-                        [disabled]="sincronizandoFeriadosOficiais()"
-                        style="padding: 7px 14px; border-radius: 6px; background: rgba(16, 185, 129, 0.22); border: 1px solid rgba(16, 185, 129, 0.5); color: #6ee7b7; font-size: 0.82rem; font-weight: 600; cursor: pointer;"
-                      >
+                        [disabled]="sincronizandoFeriadosOficiais()" class="lex-u-25">
                         {{ sincronizandoFeriadosOficiais() ? '⏳ Sincronizando...' : '🔄 Importar Feriados Oficiais 2026 (BrasilAPI + Forenses)' }}
                       </button>
                     </div>
 
                     @if (suspensoesLocais().length > 0) {
-                      <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                      <div class="lex-u-26">
                         @for (susp of suspensoesLocais(); track susp.id) {
-                          <div style="display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px; border-radius: 6px; background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(245, 158, 11, 0.4); font-size: 0.78rem; color: #fde68a;">
+                          <div class="lex-u-27">
                             <span><strong>{{ susp.data }}</strong> ({{ susp.comarcaOuTribunal }}): {{ susp.descricao }}</span>
                             <button
                               type="button"
                               (click)="removerSuspensaoLocal(susp.id)"
-                              style="background: transparent; border: none; color: #f87171; cursor: pointer; font-weight: 700;"
-                              title="Remover suspensão"
-                            >✕</button>
+                              title="Remover suspensão" class="lex-u-28">✕</button>
                           </div>
                         }
                       </div>
@@ -1008,7 +981,7 @@
 
               @if (simulacoesPrazo(); as sim) {
                 <div class="prazos-grid">
-                  <div class="prazo-box" [class.urgent]="!sim.embargos5d.precluso" (click)="selecionarPrazoBase(5)" style="cursor: pointer;">
+                  <div class="prazo-box lex-u-29" [class.urgent]="!sim.embargos5d.precluso" (click)="selecionarPrazoBase(5)">
                     <span class="prazo-type">Embargos de Declaração</span>
                     <strong class="prazo-days">5 dias úteis</strong>
                     <span class="prazo-base">Art. 1.023 do CPC/2015</span>
@@ -1018,7 +991,7 @@
                     </div>
                   </div>
 
-                  <div class="prazo-box warning" (click)="selecionarPrazoBase(15)" style="cursor: pointer;">
+                  <div class="prazo-box warning lex-u-29" (click)="selecionarPrazoBase(15)">
                     <span class="prazo-type">Recurso / Contrarrazões</span>
                     <strong class="prazo-days">15 dias úteis</strong>
                     <span class="prazo-base">Art. 1.003, § 5º do CPC/2015</span>
@@ -1197,7 +1170,7 @@
                     <span class="subtitle">Intimações, despachos e ementas autênticas extraídas da API Nacional do CNJ (comunicaapi.pje.jus.br)</span>
                   </div>
                 </div>
-                <a [href]="urlPesquisaJurisprudenciaOficial()" target="_blank" rel="noopener" class="ai-confidence-badge" style="text-decoration: none;">
+                <a [href]="urlPesquisaJurisprudenciaOficial()" target="_blank" rel="noopener" class="ai-confidence-badge lex-u-30">
                   Pesquisar Jurisprudência Oficial ({{ proc.tribunal }}) ↗
                 </a>
               </div>
@@ -1215,17 +1188,17 @@
                         <div class="caso-relator">Relator(a) / Juízo: {{ doc.magistradoRelator }}</div>
                       }
                       <p class="caso-ementa-resumo">"{{ doc.ementa || doc.conteudoTexto }}"</p>
-                      <div style="display: flex; gap: 8px; align-items: center; margin-top: 8px;">
+                      <div class="lex-u-31">
                         <span class="caso-tag">{{ doc.situacao || 'DJEN/CNJ' }}</span>
                         @if (doc.urlOrigem) {
-                          <a [href]="doc.urlOrigem" target="_blank" rel="noopener" style="font-size: 0.78rem; color: #60a5fa;">Abrir Fonte Oficial ↗</a>
+                          <a [href]="doc.urlOrigem" target="_blank" rel="noopener" class="lex-u-32">Abrir Fonte Oficial ↗</a>
                         }
                       </div>
                     </div>
                   }
                 </div>
               } @else {
-                <p style="color: #94a3b8; font-size: 0.9rem; margin: 8px 0;">
+                <p class="lex-u-33">
                   Nenhuma publicação textual localizada no DJEN/CNJ para este número de processo. Utilize o botão acima para consultar o repositório oficial de jurisprudência do {{ proc.tribunal }}.
                 </p>
               }
@@ -1270,81 +1243,65 @@
                     <span class="subtitle">
                       Cruzamento heurístico por palavras-chave entre andamento ("{{ proc.movimentacoes[0]?.titulo }}"), Classe ({{ proc.classe }}), Assunto ({{ proc.assunto }}) e o acervo de {{ nomeEscritorioAtivo() }}.
                       @if (tenantIdAtivo() === 'escritorio-ferreira') {
-                        <strong style="color: #c9a24b;"> (Contém registros iniciais de demonstração)</strong>
+                        <strong class="lex-u-34"> (Contém registros iniciais de demonstração)</strong>
                       }
                     </span>
                   </div>
                 </div>
                 <button
                   type="button"
-                  (click)="formNovaTeseAberto.set(!formNovaTeseAberto())"
-                  style="padding: 8px 14px; border-radius: 8px; background: #2563eb; border: 1px solid rgba(255,255,255,0.14); color: #fff; font-size: 0.82rem; font-weight: 600; cursor: pointer; white-space: nowrap;"
-                >
+                  (click)="formNovaTeseAberto.set(!formNovaTeseAberto())" class="lex-u-35">
                   {{ formNovaTeseAberto() ? 'Fechar Formulário' : '+ Nova Tese' }}
                 </button>
               </div>
 
               @if (teseAplicadaFeedback()) {
-                <div style="margin-bottom: 14px; padding: 10px 14px; border-radius: 8px; background: rgba(16, 185, 129, 0.18); border: 1px solid rgba(16, 185, 129, 0.45); color: #6ee7b7; font-size: 0.84rem; font-weight: 600;">
+                <div class="lex-u-36">
                   ✓ {{ teseAplicadaFeedback() }}
                 </div>
               }
 
               <!-- FORMULÁRIO DE CADASTRO DE NOVA TESE DO ESCRITÓRIO -->
               @if (formNovaTeseAberto()) {
-                <div style="margin-bottom: 18px; padding: 16px; border-radius: 12px; background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(139, 92, 246, 0.45);">
-                  <h5 style="color: #f8fafc; margin-bottom: 10px;">📚 Adicionar Tese Jurídica ao Banco do Escritório ({{ tenantIdAtivo() }})</h5>
-                  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin-bottom: 10px;">
+                <div class="lex-u-37">
+                  <h5 class="lex-u-38">📚 Adicionar Tese Jurídica ao Banco do Escritório ({{ tenantIdAtivo() }})</h5>
+                  <div class="lex-u-39">
                     <input
                       type="text"
                       [ngModel]="novaTeseTituloInput()"
                       (ngModelChange)="novaTeseTituloInput.set($event)"
-                      placeholder="Título da Tese (ex: Impenhorabilidade da Pequena Propriedade Rural - Tema 961 STF)"
-                      style="padding: 8px 12px; border-radius: 6px; background: #0f172a; border: 1px solid rgba(255,255,255,0.18); color: #f8fafc; font-size: 0.83rem;"
-                    />
+                      placeholder="Título da Tese (ex: Impenhorabilidade da Pequena Propriedade Rural - Tema 961 STF)" class="lex-u-40" />
                     <input
                       type="text"
                       [ngModel]="novaTeseAreaInput()"
                       (ngModelChange)="novaTeseAreaInput.set($event)"
-                      placeholder="Área do Direito (ex: Execução Civil / Tribunais Superiores)"
-                      style="padding: 8px 12px; border-radius: 6px; background: #0f172a; border: 1px solid rgba(255,255,255,0.18); color: #f8fafc; font-size: 0.83rem;"
-                    />
+                      placeholder="Área do Direito (ex: Execução Civil / Tribunais Superiores)" class="lex-u-40" />
                     <input
                       type="text"
                       [ngModel]="novaTeseGatilhosInput()"
                       (ngModelChange)="novaTeseGatilhosInput.set($event)"
-                      placeholder="Eventos Gatilho separados por vírgula (ex: Penhora, SISBAJUD, Agravo)"
-                      style="padding: 8px 12px; border-radius: 6px; background: #0f172a; border: 1px solid rgba(255,255,255,0.18); color: #f8fafc; font-size: 0.83rem;"
-                    />
+                      placeholder="Eventos Gatilho separados por vírgula (ex: Penhora, SISBAJUD, Agravo)" class="lex-u-40" />
                   </div>
-                  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin-bottom: 10px;">
+                  <div class="lex-u-39">
                     <input
                       type="text"
                       [ngModel]="novaTeseFundamentacaoInput()"
                       (ngModelChange)="novaTeseFundamentacaoInput.set($event)"
-                      placeholder="Fundamentação Legal (ex: Art. 833, VIII, do CPC/2015 e Art. 5º, XXVI, CF/88)"
-                      style="padding: 8px 12px; border-radius: 6px; background: #0f172a; border: 1px solid rgba(255,255,255,0.18); color: #f8fafc; font-size: 0.83rem;"
-                    />
+                      placeholder="Fundamentação Legal (ex: Art. 833, VIII, do CPC/2015 e Art. 5º, XXVI, CF/88)" class="lex-u-40" />
                     <input
                       type="text"
                       [ngModel]="novaTesePrecedenteInput()"
                       (ngModelChange)="novaTesePrecedenteInput.set($event)"
-                      placeholder="Precedente-Chave / Tema / Súmula (ex: STF Tema 961 / Súmula 182 STJ)"
-                      style="padding: 8px 12px; border-radius: 6px; background: #0f172a; border: 1px solid rgba(255,255,255,0.18); color: #f8fafc; font-size: 0.83rem;"
-                    />
+                      placeholder="Precedente-Chave / Tema / Súmula (ex: STF Tema 961 / Súmula 182 STJ)" class="lex-u-40" />
                   </div>
                   <textarea
                     [ngModel]="novaTeseModeloInput()"
                     (ngModelChange)="novaTeseModeloInput.set($event)"
                     rows="3"
-                    placeholder="Modelo de Argumentação / Parágrafo Padrão para Petição..."
-                    style="width: 100%; margin-bottom: 10px; padding: 10px; border-radius: 6px; background: #0f172a; border: 1px solid rgba(255,255,255,0.18); color: #f8fafc; font-family: inherit; font-size: 0.83rem;"
-                  ></textarea>
+                    placeholder="Modelo de Argumentação / Parágrafo Padrão para Petição..." class="lex-u-41"></textarea>
                   <button
                     type="button"
-                    (click)="salvarNovaTeseJuridica()"
-                    style="padding: 8px 18px; border-radius: 6px; background: #10b981; border: none; color: #052e16; font-weight: 700; font-size: 0.84rem; cursor: pointer;"
-                  >
+                    (click)="salvarNovaTeseJuridica()" class="lex-u-42">
                     ✓ Salvar Tese no Banco SQLite do Escritório
                   </button>
                 </div>
@@ -1352,32 +1309,30 @@
 
               <!-- LISTA DE TESES RANQUEADAS PELO MOTOR DE RECOMENDAÇÃO -->
               @if (recomendacoesTesesAtuais().length === 0) {
-                <p style="color: #94a3b8; font-size: 0.9rem;">
+                <p class="lex-u-43">
                   Nenhuma tese cadastrada neste workspace ainda. Clique em <strong>+ Cadastrar Nova Tese no Acervo</strong> acima.
                 </p>
               } @else {
-                <div style="display: grid; gap: 14px;">
+                <div class="lex-u-44">
                   @for (rec of recomendacoesTesesAtuais(); track rec.tese.id) {
                     <div
-                      style="padding: 16px; border-radius: 12px; background: rgba(15, 23, 42, 0.78); border: 1px solid;"
+                      class="lex-u-45"
                       [style.borderColor]="rec.scoreAderencia >= 75 ? 'rgba(16, 185, 129, 0.55)' : rec.scoreAderencia >= 45 ? 'rgba(59, 130, 246, 0.45)' : 'rgba(255,255,255,0.12)'"
                     >
-                      <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px; margin-bottom: 8px;">
+                      <div class="lex-u-46">
                         <div>
-                          <span
-                            style="display: inline-block; padding: 3px 9px; border-radius: 6px; font-size: 0.72rem; font-weight: 600; margin-right: 8px; font-family: 'JetBrains Mono', monospace; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #e2e8f0;"
-                          >
+                          <span class="lex-u-47">
                             Score {{ rec.scoreAderencia }} (palavras-chave) • {{ rec.nivelAderencia }}
                           </span>
-                          <span style="font-size: 0.75rem; color: #94a3b8; font-weight: 500;">{{ rec.tese.areaDireito }}</span>
+                          <span class="lex-u-48">{{ rec.tese.areaDireito }}</span>
                           @if (rec.jaUtilizadaNesteProcesso) {
-                            <span style="margin-left: 8px; padding: 2px 8px; border-radius: 6px; background: rgba(201, 162, 75, 0.12); border: 1px solid rgba(201, 162, 75, 0.3); color: #c9a24b; font-size: 0.71rem; font-weight: 600;">
+                            <span class="lex-u-49">
                               Aplicada neste processo
                             </span>
                           }
                         </div>
-                        <div style="display: flex; align-items: center; gap: 8px;">
-                          <span style="font-size: 0.74rem; color: #94a3b8;">
+                        <div class="lex-u-50">
+                          <span class="lex-u-51">
                             {{ rec.tese.totalUsos }} registro(s) no acervo
                             @if (rec.tese.ultimoProcessoAplicado) {
                               • Último: {{ rec.tese.ultimoProcessoAplicado }}
@@ -1386,51 +1341,43 @@
                           <button
                             type="button"
                             (click)="removerTeseJuridica(rec.tese.id)"
-                            style="background: none; border: none; color: #94a3b8; cursor: pointer;"
-                            title="Remover tese do acervo"
-                          >✕</button>
+                            title="Remover tese do acervo" class="lex-u-52">✕</button>
                         </div>
                       </div>
 
-                      <h5 style="color: #f1f5f9; font-size: 0.98rem; margin: 4px 0 8px;">{{ rec.tese.titulo }}</h5>
+                      <h5 class="lex-u-53">{{ rec.tese.titulo }}</h5>
 
-                      <div style="padding: 10px 12px; border-radius: 8px; background: #0c0f16; border-left: 2px solid #c9a24b; font-size: 0.8rem; color: #cbd5e1; margin-bottom: 10px;">
-                        <strong style="color: #f1f5f9;">Critério de correspondência:</strong> {{ rec.motivoEnquadramento }}
+                      <div class="lex-u-54">
+                        <strong class="lex-u-55">Critério de correspondência:</strong> {{ rec.motivoEnquadramento }}
                       </div>
 
-                      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; font-size: 0.8rem; color: #cbd5e1; margin-bottom: 10px;">
+                      <div class="lex-u-56">
                         <div>
-                          <strong style="color: #e2e8f0;">Fundamentação Legal:</strong><br>
+                          <strong class="lex-u-57">Fundamentação Legal:</strong><br>
                           {{ rec.tese.fundamentacaoLegal }}
                         </div>
                         <div>
-                          <strong style="color: #c9a24b;">Precedente / Súmula de referência:</strong><br>
+                          <strong class="lex-u-34">Precedente / Súmula de referência:</strong><br>
                           {{ rec.tese.precedenteChave }}
                         </div>
                       </div>
 
-                      <div style="padding: 10px 12px; border-radius: 8px; background: #090b10; border: 1px solid rgba(255,255,255,0.07); font-size: 0.8rem; color: #cbd5e1; white-space: pre-line; margin-bottom: 12px;">{{ rec.tese.modeloArgumentacao }}</div>
+                      <div class="lex-u-58">{{ rec.tese.modeloArgumentacao }}</div>
 
-                      <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                      <div class="lex-u-26">
                         <button
                           type="button"
-                          (click)="aplicarTeseNoProcessoAtual(rec.tese, true)"
-                          style="padding: 7px 14px; border-radius: 8px; background: #2563eb; border: 1px solid rgba(255,255,255,0.14); color: #fff; font-size: 0.78rem; font-weight: 600; cursor: pointer;"
-                        >
+                          (click)="aplicarTeseNoProcessoAtual(rec.tese, true)" class="lex-u-59">
                           Aplicar Tese + Criar Tarefa
                         </button>
                         <button
                           type="button"
-                          (click)="gerarMinutaDeTese(rec.tese)"
-                          style="padding: 7px 14px; border-radius: 8px; background: #141924; border: 1px solid rgba(255,255,255,0.12); color: #e2e8f0; font-size: 0.78rem; font-weight: 600; cursor: pointer;"
-                        >
+                          (click)="gerarMinutaDeTese(rec.tese)" class="lex-u-60">
                           Gerar Minuta (.DOC)
                         </button>
                         <button
                           type="button"
-                          (click)="copiarModeloArgumentacaoTese(rec.tese)"
-                          style="padding: 7px 14px; border-radius: 8px; background: #141924; border: 1px solid rgba(255,255,255,0.12); color: #cbd5e1; font-size: 0.78rem; font-weight: 500; cursor: pointer;"
-                        >
+                          (click)="copiarModeloArgumentacaoTese(rec.tese)" class="lex-u-61">
                           {{ teseCopiadaId() === rec.tese.id ? 'Argumentação copiada' : 'Copiar Esqueleto' }}
                         </button>
                       </div>
@@ -1454,21 +1401,21 @@
               </div>
 
               @if (historicoAplicacoesTeses().length === 0) {
-                <p style="color: #94a3b8; font-size: 0.85rem;">Nenhuma aplicação de tese registrada ainda neste escritório.</p>
+                <p class="lex-u-62">Nenhuma aplicação de tese registrada ainda neste escritório.</p>
               } @else {
-                <div style="display: grid; gap: 10px;">
+                <div class="lex-u-63">
                   @for (ap of historicoAplicacoesTeses(); track ap.id) {
-                    <div style="padding: 12px; border-radius: 10px; background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(255,255,255,0.1); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+                    <div class="lex-u-64">
                       <div>
-                        <span style="font-size: 0.76rem; color: #93c5fd; font-weight: 700;">Processo: {{ ap.numeroProcesso }}</span>
-                        <strong style="display: block; color: #f8fafc; font-size: 0.9rem; margin: 2px 0;">{{ ap.tituloTese }}</strong>
-                        <span style="font-size: 0.78rem; color: #cbd5e1;">Momento/Ato: {{ ap.eventoContexto }}</span>
+                        <span class="lex-u-65">Processo: {{ ap.numeroProcesso }}</span>
+                        <strong class="lex-u-66">{{ ap.tituloTese }}</strong>
+                        <span class="lex-u-67">Momento/Ato: {{ ap.eventoContexto }}</span>
                       </div>
-                      <div style="text-align: right;">
-                        <span style="display: inline-block; padding: 3px 9px; border-radius: 6px; background: rgba(16, 185, 129, 0.16); color: #6ee7b7; font-size: 0.76rem; font-weight: 600;">
+                      <div class="lex-u-68">
+                        <span class="lex-u-69">
                           {{ ap.resultadoEsperadoOuObtido }}
                         </span>
-                        <div style="font-size: 0.73rem; color: #94a3b8; margin-top: 4px;">
+                        <div class="lex-u-70">
                           👤 {{ ap.responsavel }} • {{ ap.aplicadaEmUtc | date:'dd/MM/yyyy' }}
                         </div>
                       </div>
@@ -1847,16 +1794,16 @@
 
         <!-- ACÓRDÃOS E JULGAMENTOS REAIS DO MAGISTRADO EXTRAÍDOS AO VIVO (DJEN/CNJ + CJSG) -->
         @if (mag.julgamentosReaisRecentes && mag.julgamentosReaisRecentes.length > 0) {
-          <div class="mag-dicas-section" style="margin-top: 12px; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 12px;">
+          <div class="mag-dicas-section lex-u-71">
             <h5>📚 Julgamentos e Comunicações Reais Recentes deste Magistrado (DJEN/CNJ & CJSG)</h5>
-            <div style="display: grid; gap: 8px; margin-top: 8px;">
+            <div class="lex-u-72">
               @for (julg of mag.julgamentosReaisRecentes; track julg.numeroProcesso) {
-                <div style="padding: 10px; border-radius: 8px; background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(59, 130, 246, 0.3);">
-                  <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: #93c5fd; margin-bottom: 4px;">
+                <div class="lex-u-73">
+                  <div class="lex-u-74">
                     <strong>{{ julg.numeroProcesso }} ({{ julg.tribunal }})</strong>
                     <span>{{ julg.dataPublicacao }} • {{ julg.fonteOficial }}</span>
                   </div>
-                  <p style="font-size: 0.78rem; color: #e2e8f0; margin: 4px 0;">{{ julg.ementaResumo }}</p>
+                  <p class="lex-u-75">{{ julg.ementaResumo }}</p>
                 </div>
               }
             </div>
@@ -1874,24 +1821,21 @@
         </div>
 
         <!-- NOTAS INTERNAS DO ESCRITÓRIO (PERSISTIDAS EM LOCALSTORAGE) -->
-        <div class="mag-dicas-section" style="margin-top: 14px; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 14px;">
+        <div class="mag-dicas-section lex-u-76">
           <h5>📝 Notas Internas do Seu Escritório para este Juízo / Câmara</h5>
-          <p style="font-size: 0.78rem; color: #94a3b8; margin-bottom: 8px;">
+          <p class="lex-u-77">
             Registre observações reais de despacho, link específico da sala do Microsoft Teams/Zoom desta vara ou orientações da secretaria (salvo localmente no seu navegador):
           </p>
           <textarea
             [ngModel]="notaEscritorioTexto()"
             (ngModelChange)="notaEscritorioTexto.set($event)"
             rows="3"
-            placeholder="Ex: Despacho de tutela urgente pelo Balcão Virtual às 14h; escrevente responsável; preferência em memoriais..."
-            style="width: 100%; border-radius: 8px; padding: 10px; background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(255,255,255,0.15); color: #f8fafc; font-family: inherit; font-size: 0.85rem; resize: vertical;"
-          ></textarea>
-          <div style="display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 8px;">
+            placeholder="Ex: Despacho de tutela urgente pelo Balcão Virtual às 14h; escrevente responsável; preferência em memoriais..." class="lex-u-78"></textarea>
+          <div class="lex-u-79">
             @if (notaSalvaFeedback()) {
-              <span style="color: #10b981; font-size: 0.82rem; font-weight: 600;">✓ Nota salva no navegador!</span>
+              <span class="lex-u-80">✓ Nota salva no navegador!</span>
             }
-            <button type="button" (click)="salvarNotaEscritorio()"
-              style="padding: 6px 14px; border-radius: 6px; background: #2563eb; color: #fff; border: none; font-size: 0.82rem; font-weight: 600; cursor: pointer;">
+            <button type="button" (click)="salvarNotaEscritorio()" class="lex-u-81">
               Salvar Nota do Escritório
             </button>
           </div>

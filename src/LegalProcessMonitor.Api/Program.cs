@@ -261,6 +261,9 @@ builder.Services.AddSingleton<IProcessoRepository>(sp =>
 
 var app = builder.Build();
 
+// Executa migrations versionadas (tabela schema_migrations) de forma idempotente no boot
+new SqliteSchemaMigrator(sqliteConnString).AplicarPendentes();
+
 // CorrelationId em todas as requisições + Serilog request logging estruturado
 app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseSerilogRequestLogging();
