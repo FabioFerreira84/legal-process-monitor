@@ -7,6 +7,8 @@ import { AuthService } from './services/auth.service';
 import { LegalOpsRealtimeService } from './services/legalops-realtime.service';
 import { GestaoPanelComponent } from './components/gestao-panel.component';
 import { SecurityPlatformPanelComponent } from './components/security-platform-panel.component';
+import { DossieTagsBarComponent } from './components/dossie-tags-bar.component';
+import { ProdutividadePanelComponent } from './components/produtividade-panel.component';
 import { JurisprudenciaPanelComponent } from './components/jurisprudencia-panel.component';
 import { JurimetriaTpuPanelComponent } from './components/jurimetria-tpu-panel.component';
 import {
@@ -57,7 +59,7 @@ export interface CnjDecodificado {
 @Component({
   selector: 'app-workspace',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, GestaoPanelComponent, SecurityPlatformPanelComponent, JurisprudenciaPanelComponent, JurimetriaTpuPanelComponent],
+  imports: [CommonModule, FormsModule, RouterLink, GestaoPanelComponent, SecurityPlatformPanelComponent, JurisprudenciaPanelComponent, JurimetriaTpuPanelComponent, DossieTagsBarComponent, ProdutividadePanelComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss'
 })
@@ -103,8 +105,6 @@ export class App implements OnInit {
   exportandoIcs = signal(false);
   private aguardandoAtalhoG = false;
   private timerAtalhoG: ReturnType<typeof setTimeout> | null = null;
-  tagsProcesso = signal<Array<{ id: string; nome: string; corHex: string }>>([]);
-  novaTagNome = '';
   processoAtual = signal<Processo | null>(null);
   advogadoCarteira = signal<AdvogadoCarteira | null>(null);
   abaAtiva = signal<'capa' | 'documentos' | 'timeline' | 'inteligencia' | 'kanban' | 'teses' | 'contatos' | 'financeiro' | 'seguranca' | 'dados'>('capa');
@@ -1206,39 +1206,7 @@ export class App implements OnInit {
       });
   }
 
-  carregarTagsProcesso(cnj?: string): void {
-    const numero = cnj || this.processoAtual()?.numeroCnjFormatado;
-    if (!numero) {
-      this.tagsProcesso.set([]);
-      return;
-    }
-    this.processoService.listarTagsProcesso(this.tenantIdAtivo(), numero).subscribe({
-      next: tags => this.tagsProcesso.set(tags),
-      error: () => this.tagsProcesso.set([])
-    });
-  }
-
-  adicionarTagProcesso(): void {
-    const proc = this.processoAtual();
-    const nome = this.novaTagNome.trim();
-    if (!proc || nome.length < 2) return;
-    this.processoService.adicionarTagProcesso(this.tenantIdAtivo(), proc.numeroCnjFormatado, nome).subscribe({
-      next: () => {
-        this.novaTagNome = '';
-        this.carregarTagsProcesso(proc.numeroCnjFormatado);
-      },
-      error: () => this.erro.set('Não foi possível adicionar a tag ao processo.')
-    });
-  }
-
-  removerTagProcesso(tagId: string): void {
-    const proc = this.processoAtual();
-    if (!proc) return;
-    this.processoService.removerTagProcesso(this.tenantIdAtivo(), proc.numeroCnjFormatado, tagId).subscribe({
-      next: () => this.carregarTagsProcesso(proc.numeroCnjFormatado),
-      error: () => this.erro.set('Não foi possível remover a tag.')
-    });
-  }
+  // Tags por processo extraídas para DossieTagsBarComponent (PR #38)
 
   // ============================================================================
   // GESTÃO MULTI-TENANT SaaS (ISOLAMENTO POR ESCRITÓRIO NO SQLITE + CONTINGÊNCIA LOCAL)
@@ -2977,7 +2945,6 @@ ${textoEditado
       next: (processo) => {
         this.pararRadar();
         this.processoAtual.set(processo);
-        this.carregarTagsProcesso(processo.numeroCnjFormatado);
         this.carregando.set(false);
         this.statusNuvem.set('online');
         this.salvarNoHistorico(processo.numeroCnjFormatado);
