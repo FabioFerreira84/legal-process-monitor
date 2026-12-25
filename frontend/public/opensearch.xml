@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OpenSearchDescription xmlns="http://a9.com/-/spec/opensearch/1.1/">
+  <ShortName>LexFerreira</ShortName>
+  <Description>Buscar processos CNJ, OAB e jurisprudência oficial no LexFerreira • LegalProcess Monitor</Description>
+  <InputEncoding>UTF-8</InputEncoding>
+  <Url type="text/html" method="get" template="https://fabioferreira84.github.io/legal-process-monitor/?q={searchTerms}" />
+  <Image width="16" height="16" type="image/x-icon">https://fabioferreira84.github.io/legal-process-monitor/favicon.ico</Image>
+</OpenSearchDescription>
