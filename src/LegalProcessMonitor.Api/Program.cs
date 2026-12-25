@@ -2,6 +2,8 @@ using System;
 using System.IO;
 using System.Threading.RateLimiting;
 using LegalProcessMonitor.Api.Hubs;
+using LegalProcessMonitor.Api.Middleware;
+using LegalProcessMonitor.Api.Security;
 using LegalProcessMonitor.Domain.Interfaces;
 using LegalProcessMonitor.Infrastructure.Configuration;
 using LegalProcessMonitor.Infrastructure.Connectors.Alerts;
@@ -12,6 +14,7 @@ using LegalProcessMonitor.Infrastructure.Connectors.Inteligencia;
 using LegalProcessMonitor.Infrastructure.Connectors.Rj;
 using LegalProcessMonitor.Infrastructure.Documents;
 using LegalProcessMonitor.Infrastructure.Repositories;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.RateLimiting;
@@ -19,13 +22,53 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.IdentityModel.Tokens;
 using MongoDB.Driver;
+using Serilog;
+using Serilog.Formatting.Compact;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Observabilidade estruturada (Serilog JSON + CorrelationId via LogContext)
+builder.Host.UseSerilog((context, services, configuration) =>
+{
+    configuration
+        .ReadFrom.Configuration(context.Configuration)
+        .ReadFrom.Services(services)
+        .Enrich.FromLogContext()
+        .Enrich.WithProperty("Service", "LegalProcessMonitor.Api")
+        .WriteTo.Console(new CompactJsonFormatter());
+});
 
 // Configurações
 builder.Services.Configure<DataJudSettings>(builder.Configuration.GetSection(DataJudSettings.SectionName));
 builder.Services.Configure<MongoSettings>(builder.Configuration.GetSection(MongoSettings.SectionName));
+
+var jwtSettings = builder.Configuration.GetSection(JwtSettings.SectionName).Get<JwtSettings>() ?? new JwtSettings();
+var jwtSigningKey = jwtSettings.ObterChaveAssinatura(builder.Environment.IsProduction());
+builder.Services.AddSingleton(jwtSettings);
+builder.Services.AddSingleton(new JwtTokenService(jwtSettings, jwtSigningKey));
+
+// Autenticação JWT + RBAC + Resolução de Tenant Anti-IDOR
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ITenantContext, HttpContextTenantContext>();
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwtSettings.Issuer,
+            ValidateAudience = true,
+            ValidAudience = jwtSettings.Audience,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(jwtSigningKey),
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromMinutes(1)
+        };
+    });
+builder.Services.AddAuthorization();
 
 // Configuração de Controllers, SignalR, ProblemDetails (RFC 7807) e OpenAPI
 builder.Services.AddProblemDetails();
@@ -116,6 +159,8 @@ builder.Services.AddSingleton<IWorkspaceRepository>(_ =>
     new SqliteWorkspaceRepository(sqliteConnString, semearDemoPadrao: true));
 builder.Services.AddSingleton<IGestaoEscritorioRepository>(_ =>
     new SqliteGestaoEscritorioRepository(sqliteConnString, semearDemoPadrao: true));
+builder.Services.AddSingleton<IUsuarioRepository>(_ =>
+    new SqliteUsuarioRepository(sqliteConnString));
 
 // Configuração de Persistência de Processos (MongoDB com Fallback Relacional Durável em SQLite)
 var activeStorageMode = "SQLite-WAL";
@@ -148,6 +193,10 @@ builder.Services.AddSingleton<IProcessoRepository>(sp =>
 
 var app = builder.Build();
 
+// CorrelationId em todas as requisições + Serilog request logging estruturado
+app.UseMiddleware<CorrelationIdMiddleware>();
+app.UseSerilogRequestLogging();
+
 // Tratamento global de exceções em formato RFC 7807 (ProblemDetails)
 app.UseExceptionHandler();
 
@@ -167,6 +216,8 @@ app.Use(async (context, next) =>
 
 app.UseCors("AllowAngularDev");
 app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
 
 // Endpoint de Healthcheck para Docker / Render / Fly.io / Load Balancers (sem acoplar tenant específico)
 app.MapGet("/healthz", () => Results.Ok(new
