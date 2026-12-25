@@ -19,8 +19,10 @@ namespace LegalProcessMonitor.Infrastructure.Connectors.Jurisprudencia;
 public sealed partial class DjenJurisprudenciaConnector : IJurisprudenciaConnector
 {
     private const string Fonte = "DJEN / Comunica PJe (CNJ)";
+    private static readonly TimeSpan CacheTtl = TimeSpan.FromMinutes(30);
     private readonly HttpClient _httpClient;
     private readonly ILogger<DjenJurisprudenciaConnector> _logger;
+    private readonly IConectorCacheRepository? _cache;
 
     [GeneratedRegex("<[^>]+>")]
     private static partial Regex HtmlTagRegex();
@@ -28,10 +30,14 @@ public sealed partial class DjenJurisprudenciaConnector : IJurisprudenciaConnect
     [GeneratedRegex(@"\s+")]
     private static partial Regex WhitespaceRegex();
 
-    public DjenJurisprudenciaConnector(HttpClient httpClient, ILogger<DjenJurisprudenciaConnector> logger)
+    public DjenJurisprudenciaConnector(
+        HttpClient httpClient,
+        ILogger<DjenJurisprudenciaConnector> logger,
+        IConectorCacheRepository? cache = null)
     {
         _httpClient = httpClient;
         _logger = logger;
+        _cache = cache;
     }
 
     public async Task<ResultadoBuscaJurisprudencia> BuscarAsync(
@@ -43,6 +49,20 @@ public sealed partial class DjenJurisprudenciaConnector : IJurisprudenciaConnect
         var termoLimpo = termo.Trim();
         var trib = string.IsNullOrWhiteSpace(siglaTribunal) ? null : siglaTribunal.Trim().ToUpperInvariant();
         var limitClamped = Math.Clamp(limite, 1, 30);
+
+        var cacheKey = $"djen:juris:{trib ?? "ALL"}:{limitClamped}:{termoLimpo.ToLowerInvariant()}";
+        if (_cache is not null)
+        {
+            var cached = await _cache.ObterAsync(cacheKey, ct);
+            if (!string.IsNullOrWhiteSpace(cached))
+            {
+                var desserializado = JsonSerializer.Deserialize<ResultadoBuscaJurisprudencia>(cached);
+                if (desserializado is not null)
+                {
+                    return desserializado;
+                }
+            }
+        }
 
         var url = $"https://comunicaapi.pje.jus.br/api/v1/comunicacao?texto={Uri.EscapeDataString(termoLimpo)}&itensPorPagina={limitClamped}&pagina=1";
         if (trib is not null)
@@ -108,7 +128,12 @@ public sealed partial class DjenJurisprudenciaConnector : IJurisprudenciaConnect
                 }
             }
 
-            return new ResultadoBuscaJurisprudencia(termoLimpo, trib, total > 0 ? total : itens.Count, itens, Fonte);
+            var resultado = new ResultadoBuscaJurisprudencia(termoLimpo, trib, total > 0 ? total : itens.Count, itens, Fonte);
+            if (_cache is not null)
+            {
+                await _cache.SalvarAsync(cacheKey, JsonSerializer.Serialize(resultado), CacheTtl, ct);
+            }
+            return resultado;
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
         {
