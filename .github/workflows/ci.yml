@@ -57,9 +57,10 @@ jobs:
           cd frontend
           npm ci
 
-      - name: Run Forensic Calculator & RFC 5545 .ICS Unit Tests
+      - name: Run Forensic Calculator & Vitest Unit Tests
         run: |
           cd frontend
+          npm run test:unit
           npx tsx --test src/app/utils/calculadora-prazo.spec.ts
 
       - name: Production Build Verification

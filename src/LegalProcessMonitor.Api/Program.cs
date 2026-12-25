@@ -85,20 +85,27 @@ builder.Services.AddSingleton<IRelatorioExportador, OfficeRelatorioExportador>()
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
-// Rate Limiting por IP para proteger conectores externos (DataJud, DJEN e e-SAJ) contra abuso
+// Rate Limiting calibrado: isenta healthchecks e SignalR negotiate; 180 req/min por IP para SPA sem falsos 429
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(httpContext =>
     {
+        var path = httpContext.Request.Path.Value ?? string.Empty;
+        if (path.StartsWith("/health", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/hubs/", StringComparison.OrdinalIgnoreCase))
+        {
+            return RateLimitPartition.GetNoLimiter("exempt");
+        }
+
         var ip = httpContext.Connection.RemoteIpAddress?.ToString() ?? "anonymous";
         return RateLimitPartition.GetFixedWindowLimiter(
             partitionKey: ip,
             factory: _ => new FixedWindowRateLimiterOptions
             {
                 AutoReplenishment = true,
-                PermitLimit = 30,
-                QueueLimit = 2,
+                PermitLimit = 180,
+                QueueLimit = 8,
                 Window = TimeSpan.FromMinutes(1)
             });
     });
@@ -278,6 +285,37 @@ app.Use(async (context, next) =>
 app.UseCors("AllowAngularDev");
 app.UseRateLimiter();
 app.UseAuthentication();
+
+// Autenticação real por X-Api-Key (SHA-256) para integrações ERP/MCP quando não houver Bearer JWT
+app.Use(async (ctx, next) =>
+{
+    if (ctx.User?.Identity?.IsAuthenticated != true
+        && ctx.Request.Headers.TryGetValue("X-Api-Key", out var rawKeyValues))
+    {
+        var rawKey = rawKeyValues.ToString().Trim();
+        if (!string.IsNullOrWhiteSpace(rawKey))
+        {
+            var apiKeyRepo = ctx.RequestServices.GetRequiredService<IApiKeyRepository>();
+            var hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(rawKey))).ToLowerInvariant();
+            var meta = await apiKeyRepo.ValidarERegistrarUsoAsync(hash, ctx.RequestAborted);
+            if (meta is not null)
+            {
+                var claims = new[]
+                {
+                    new System.Security.Claims.Claim(System.Security.Claims.ClaimTypes.NameIdentifier, $"apikey:{meta.Id}"),
+                    new System.Security.Claims.Claim(System.Security.Claims.ClaimTypes.Name, meta.Nome),
+                    new System.Security.Claims.Claim(System.Security.Claims.ClaimTypes.Role, LegalProcessMonitor.Domain.Entities.PerfisUsuario.Advogado),
+                    new System.Security.Claims.Claim("tenant_id", meta.TenantId),
+                    new System.Security.Claims.Claim("api_key_scope", meta.Escopo)
+                };
+                ctx.User = new System.Security.Claims.ClaimsPrincipal(
+                    new System.Security.Claims.ClaimsIdentity(claims, "ApiKey"));
+            }
+        }
+    }
+    await next();
+});
+
 app.UseAuthorization();
 
 // #17 Fail-closed em produção: exige JWT em rotas /api/* se a flag não for explicitamente desativada
