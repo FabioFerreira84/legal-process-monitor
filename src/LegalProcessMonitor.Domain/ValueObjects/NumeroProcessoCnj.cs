@@ -10,8 +10,6 @@ namespace LegalProcessMonitor.Domain.ValueObjects;
 /// </summary>
 public sealed record NumeroProcessoCnj
 {
-    private static readonly Regex CnjRegex = new(@"^\d{7}-\d{2}\.\d{4}\.\d\.\d{2}\.\d{4}$", RegexOptions.Compiled);
-
     public string NumeroFormatado { get; }
     public string ApenasDigitos { get; }
     public string Sequencial { get; }
@@ -21,6 +19,8 @@ public sealed record NumeroProcessoCnj
     public int TribunalId { get; }
     public string ForoOrigem { get; }
     public string SiglaTribunal { get; }
+    public string DescricaoJustica { get; }
+    public string CodigoRamoTribunal { get; }
 
     private NumeroProcessoCnj(
         string formatado,
@@ -31,7 +31,9 @@ public sealed record NumeroProcessoCnj
         int justica,
         int tribunal,
         string foro,
-        string sigla)
+        string sigla,
+        string descricaoJustica,
+        string codigoRamoTribunal)
     {
         NumeroFormatado = formatado;
         ApenasDigitos = apenasDigitos;
@@ -42,6 +44,8 @@ public sealed record NumeroProcessoCnj
         TribunalId = tribunal;
         ForoOrigem = foro;
         SiglaTribunal = sigla;
+        DescricaoJustica = descricaoJustica;
+        CodigoRamoTribunal = codigoRamoTribunal;
     }
 
     public static NumeroProcessoCnj Criar(string numeroProcesso)
@@ -65,8 +69,10 @@ public sealed record NumeroProcessoCnj
         var tribunal = int.Parse(clean.Substring(14, 2));
         var foro = clean.Substring(16, 4);
         var sigla = IdentificarSiglaTribunal(justica, tribunal);
+        var descricaoJustica = IdentificarDescricaoJustica(justica);
+        var codigoRamo = $"{justica}.{tribunal:D2}";
 
-        return new NumeroProcessoCnj(formatado, clean, sequencial, dv, ano, justica, tribunal, foro, sigla);
+        return new NumeroProcessoCnj(formatado, clean, sequencial, dv, ano, justica, tribunal, foro, sigla, descricaoJustica, codigoRamo);
     }
 
     public static bool TryParse(string? numeroProcesso, out NumeroProcessoCnj? resultado)
@@ -130,7 +136,9 @@ public sealed record NumeroProcessoCnj
             (5, 0) => "TST",
             (5, >= 1 and <= 24) => $"TRT{tribunal}",
             (6, 0) => "TSE",
-            (7, _) => "STM",
+            (6, >= 1 and <= 27) => $"TRE{tribunal:D2}",
+            (7, 0) => "STM",
+            (7, >= 1 and <= 12) => $"CJM{tribunal:D2}",
             (8, 1) => "TJAC",
             (8, 2) => "TJAL",
             (8, 3) => "TJAP",
@@ -158,9 +166,26 @@ public sealed record NumeroProcessoCnj
             (8, 25) => "TJSE",
             (8, 26) => "TJSP",
             (8, 27) => "TJTO",
+            (9, 13) => "TJMMG",
+            (9, 21) => "TJMRS",
+            (9, 26) => "TJMSP",
             _ => $"TRIBUNAL_{justica}_{tribunal:D2}"
         };
     }
+
+    public static string IdentificarDescricaoJustica(int justica) => justica switch
+    {
+        1 => "Supremo Tribunal Federal",
+        2 => "Conselho Nacional de Justiça",
+        3 => "Superior Tribunal de Justiça",
+        4 => "Justiça Federal",
+        5 => "Justiça do Trabalho",
+        6 => "Justiça Eleitoral",
+        7 => "Justiça Militar da União",
+        8 => "Justiça Estadual",
+        9 => "Justiça Militar Estadual",
+        _ => "Desconhecido"
+    };
 
     public override string ToString() => NumeroFormatado;
 }
