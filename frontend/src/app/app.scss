@@ -4220,3 +4220,34 @@
     background: rgba(201, 162, 75, 0.14);
   }
 }
+
+// Alerta compacto de exportação (PDF/Word/ICS) — nunca substitui o Dossiê
+.export-toast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.55rem 0.9rem;
+  border-radius: 10px;
+  font-size: 0.8rem;
+  border: 1px solid rgba(201, 162, 75, 0.4);
+  background: rgba(201, 162, 75, 0.1);
+  color: #e5c982;
+  margin-bottom: 0.75rem;
+
+  &.is-error {
+    border-color: rgba(239, 68, 68, 0.42);
+    background: rgba(239, 68, 68, 0.12);
+    color: #fca5a5;
+  }
+
+  button {
+    background: none;
+    border: none;
+    color: inherit;
+    font-size: 1rem;
+    cursor: pointer;
+    padding: 0;
+    line-height: 1;
+  }
+}

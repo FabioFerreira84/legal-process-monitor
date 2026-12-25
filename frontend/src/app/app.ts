@@ -11,6 +11,7 @@ import { DossieTagsBarComponent } from './components/dossie-tags-bar.component';
 import { ProdutividadePanelComponent } from './components/produtividade-panel.component';
 import { WatchlistDrawerComponent } from './components/watchlist-drawer.component';
 import { RadarDjenDrawerComponent } from './components/radar-djen-drawer.component';
+import { WorkspaceModalComponent } from './components/workspace-modal.component';
 import { JurisprudenciaPanelComponent } from './components/jurisprudencia-panel.component';
 import { JurimetriaTpuPanelComponent } from './components/jurimetria-tpu-panel.component';
 import {
@@ -61,7 +62,7 @@ export interface CnjDecodificado {
 @Component({
   selector: 'app-workspace',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, GestaoPanelComponent, SecurityPlatformPanelComponent, JurisprudenciaPanelComponent, JurimetriaTpuPanelComponent, DossieTagsBarComponent, ProdutividadePanelComponent, WatchlistDrawerComponent, RadarDjenDrawerComponent],
+  imports: [CommonModule, FormsModule, RouterLink, GestaoPanelComponent, SecurityPlatformPanelComponent, JurisprudenciaPanelComponent, JurimetriaTpuPanelComponent, DossieTagsBarComponent, ProdutividadePanelComponent, WatchlistDrawerComponent, RadarDjenDrawerComponent, WorkspaceModalComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss'
 })
@@ -102,6 +103,7 @@ export class App implements OnInit {
   carregando = signal(false);
   buscandoOab = signal(false);
   erro = signal<string | null>(null);
+  alertaExportacao = signal<{ tipo: 'ok' | 'erro'; texto: string } | null>(null);
   exportandoPdf = signal(false);
   exportandoWord = signal(false);
   exportandoIcs = signal(false);
@@ -1110,7 +1112,7 @@ export class App implements OnInit {
     if (!proc || this.exportandoPdf()) return;
 
     this.exportandoPdf.set(true);
-    this.erro.set(null);
+    this.alertaExportacao.set(null);
 
     this.processoService
       .baixarDossiePdfBlob(proc.numeroCnjFormatado, {
@@ -1131,9 +1133,10 @@ export class App implements OnInit {
           document.body.removeChild(link);
           setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
           this.exportandoPdf.set(false);
+          this.alertaExportacao.set({ tipo: 'ok', texto: `PDF gerado: dossie-${safeCnj || 'processo'}.pdf` });
         },
         error: () => {
-          this.erro.set('Não foi possível gerar o PDF agora. Verifique se a API está disponível e tente novamente.');
+          this.alertaExportacao.set({ tipo: 'erro', texto: 'Falha ao gerar o PDF. Tente novamente em instantes.' });
           this.exportandoPdf.set(false);
         }
       });
@@ -1144,7 +1147,7 @@ export class App implements OnInit {
     if (!proc || this.exportandoWord()) return;
 
     this.exportandoWord.set(true);
-    this.erro.set(null);
+    this.alertaExportacao.set(null);
 
     this.processoService
       .baixarDossieWordBlob(proc.numeroCnjFormatado, {
@@ -1165,9 +1168,10 @@ export class App implements OnInit {
           document.body.removeChild(link);
           setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
           this.exportandoWord.set(false);
+          this.alertaExportacao.set({ tipo: 'ok', texto: `Word gerado: dossie-${safeCnj || 'processo'}.docx` });
         },
         error: () => {
-          this.erro.set('Não foi possível gerar o Word (.docx) agora.');
+          this.alertaExportacao.set({ tipo: 'erro', texto: 'Falha ao gerar o Word (.docx). Tente novamente.' });
           this.exportandoWord.set(false);
         }
       });
@@ -1178,7 +1182,7 @@ export class App implements OnInit {
     if (!proc || this.exportandoIcs()) return;
 
     this.exportandoIcs.set(true);
-    this.erro.set(null);
+    this.alertaExportacao.set(null);
 
     this.processoService
       .baixarPrazoIcsBlob(proc.numeroCnjFormatado, {
@@ -1200,9 +1204,10 @@ export class App implements OnInit {
           document.body.removeChild(link);
           setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
           this.exportandoIcs.set(false);
+          this.alertaExportacao.set({ tipo: 'ok', texto: `Calendário gerado: prazo-${safeCnj || 'processo'}.ics` });
         },
         error: () => {
-          this.erro.set('Não foi possível gerar o evento .ics agora.');
+          this.alertaExportacao.set({ tipo: 'erro', texto: 'Falha ao gerar o evento .ics. Tente novamente.' });
           this.exportandoIcs.set(false);
         }
       });
