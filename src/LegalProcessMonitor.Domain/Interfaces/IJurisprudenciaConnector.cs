@@ -6,6 +6,8 @@ namespace LegalProcessMonitor.Domain.Interfaces;
 
 public interface IJurisprudenciaConnector
 {
+    string CodigoFonte => "DJEN";
+
     Task<ResultadoBuscaJurisprudencia> BuscarAsync(
         string termo,
         string? siglaTribunal = null,
