@@ -271,20 +271,20 @@ import {
     .gestao-sub { margin: 0.25rem 0 0; font-size: 0.82rem; color: #94a3b8; }
     .filtro-pills { display: flex; gap: 0.4rem; }
     .filtro-pills button, .btn-refresh { padding: 0.4rem 0.75rem; border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.25); background: rgba(30, 41, 59, 0.7); color: #cbd5e1; font-size: 0.78rem; cursor: pointer; }
-    .filtro-pills button.active { background: #4f46e5; border-color: #6366f1; color: #fff; }
-    .gestao-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.55rem; background: rgba(2, 6, 23, 0.45); padding: 0.85rem; border-radius: 10px; border: 1px solid rgba(148, 163, 184, 0.12); }
-    .gestao-form input, .gestao-form select { padding: 0.5rem 0.65rem; border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.25); background: #0f172a; color: #f8fafc; font-size: 0.82rem; }
-    .btn-primary { padding: 0.5rem 0.9rem; border-radius: 8px; border: none; background: linear-gradient(135deg, #4f46e5, #6366f1); color: #fff; font-weight: 600; cursor: pointer; font-size: 0.82rem; }
+    .filtro-pills button.active { background: #1e293b; border-color: rgba(201, 162, 75, 0.55); color: #f8fafc; }
+    .gestao-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.55rem; background: #0c0f16; padding: 0.85rem; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.08); }
+    .gestao-form input, .gestao-form select { padding: 0.5rem 0.65rem; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.12); background: #090b10; color: #f8fafc; font-size: 0.82rem; }
+    .btn-primary { padding: 0.5rem 0.9rem; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.15); background: #2563eb; color: #fff; font-weight: 600; cursor: pointer; font-size: 0.82rem; }
     .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
-    .gestao-error { padding: 0.6rem 0.85rem; border-radius: 8px; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.35); color: #fca5a5; font-size: 0.82rem; }
+    .gestao-error { padding: 0.6rem 0.85rem; border-radius: 8px; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.3); color: #fca5a5; font-size: 0.82rem; }
     .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; }
-    .kpi-card { padding: 0.85rem 1rem; border-radius: 10px; background: rgba(2, 6, 23, 0.5); border: 1px solid rgba(148, 163, 184, 0.16); display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
+    .kpi-card { padding: 0.85rem 1rem; border-radius: 10px; background: #0c0f16; border: 1px solid rgba(255, 255, 255, 0.08); display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
     .kpi-label { font-size: 0.72rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.04em; }
-    .kpi-val { font-size: 1.05rem; color: #f8fafc; font-family: 'JetBrains Mono', monospace; white-space: nowrap; }
+    .kpi-val { font-size: 1.05rem; color: #f1f5f9; font-family: 'JetBrains Mono', monospace; white-space: nowrap; }
     .kpi-card.green .kpi-val { color: #34d399; }
-    .kpi-card.amber .kpi-val { color: #fbbf24; }
+    .kpi-card.amber .kpi-val { color: #e2e8f0; }
     .kpi-card.red .kpi-val { color: #f87171; }
-    .kpi-card.blue .kpi-val { color: #60a5fa; }
+    .kpi-card.blue .kpi-val { color: #f1f5f9; }
     .gestao-table-wrap { width: 100%; overflow-x: auto; }
     .gestao-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; table-layout: auto; }
     .gestao-table th, .gestao-table td { text-align: left; padding: 0.55rem 0.5rem; border-bottom: 1px solid rgba(148, 163, 184, 0.12); color: #e2e8f0; word-break: break-word; }
