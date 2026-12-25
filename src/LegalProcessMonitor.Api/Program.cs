@@ -81,6 +81,7 @@ builder.Services.AddSignalR();
 builder.Services.AddHostedService<DjenSyncBackgroundWorker>();
 builder.Services.AddSingleton<ILegalOpsNotifier, SignalRLegalOpsNotifier>();
 builder.Services.AddSingleton<IDossiePdfGenerator, QuestPdfDossieGenerator>();
+builder.Services.AddSingleton<IRelatorioExportador, OfficeRelatorioExportador>();
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
