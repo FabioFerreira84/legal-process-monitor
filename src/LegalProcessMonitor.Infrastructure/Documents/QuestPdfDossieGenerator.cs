@@ -86,6 +86,18 @@ public sealed class QuestPdfDossieGenerator : IDossiePdfGenerator
                             box.Item().Text(request.UltimoAndamento).LineHeight(1.35f);
                         });
                     }
+
+                    if (!string.IsNullOrWhiteSpace(request.AuditoriaHashSha256))
+                    {
+                        col.Item().Background(Colors.Blue.Lighten5).Border(1).BorderColor(Colors.Blue.Lighten2).Padding(8).Column(seal =>
+                        {
+                            seal.Spacing(2);
+                            seal.Item().Text("Selo de Auditoria Imutável (SHA-256)").Bold().FontSize(9).FontColor(Colors.Blue.Darken3);
+                            if (!string.IsNullOrWhiteSpace(request.ConferidoPor))
+                                seal.Item().Text($"Conferido por: {request.ConferidoPor}").FontSize(8).FontColor(Colors.Grey.Darken3);
+                            seal.Item().Text($"SHA-256: {request.AuditoriaHashSha256}").FontSize(7.5f).FontColor(Colors.Grey.Darken2);
+                        });
+                    }
                 });
 
                 page.Footer().AlignCenter().Text(text =>

@@ -10,7 +10,9 @@ public sealed record DossiePdfRequest(
     string Tribunal,
     string? Responsavel,
     string? UltimoAndamento,
-    CalculoPrazoForenseResult? CalculoPrazo);
+    CalculoPrazoForenseResult? CalculoPrazo,
+    string? AuditoriaHashSha256 = null,
+    string? ConferidoPor = null);
 
 public interface IDossiePdfGenerator
 {
