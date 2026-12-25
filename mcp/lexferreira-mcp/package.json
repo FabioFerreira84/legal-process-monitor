@@ -1,0 +1,21 @@
+{
+  "name": "lexferreira-mcp",
+  "version": "1.0.0",
+  "description": "MCP server (stdio) connecting AI clients to LexFerreira / LegalProcess Monitor API",
+  "type": "module",
+  "bin": {
+    "lexferreira-mcp": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.17.4",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.8.0"
+  }
+}
