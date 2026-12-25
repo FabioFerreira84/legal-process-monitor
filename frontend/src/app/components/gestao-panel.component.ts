@@ -50,6 +50,7 @@ import {
           <input type="email" [(ngModel)]="novoContatoEmail" name="email" placeholder="E-mail" />
           <input type="text" [(ngModel)]="novoContatoTel" name="tel" placeholder="Telefone" />
           <input type="text" [(ngModel)]="novoContatoProc" name="proc" placeholder="Nº CNJ vinculado" />
+          <input type="text" [(ngModel)]="novoContatoEndereco" name="endereco" placeholder="Endereço / Observações (preenchido pelo CEP)" />
           <button type="submit" class="btn-primary" [disabled]="salvando()">+ Salvar</button>
         </form>
 
@@ -81,7 +82,12 @@ import {
                       {{ c.tipo === 0 ? 'Cliente' : 'Fornecedor' }}
                     </span>
                   </td>
-                  <td data-label="Nome"><strong>{{ c.nome }}</strong></td>
+                  <td data-label="Nome">
+                    <strong>{{ c.nome }}</strong>
+                    @if (c.observacoes) {
+                      <div class="contato-obs">{{ c.observacoes }}</div>
+                    }
+                  </td>
                   <td data-label="Documento" class="mono">{{ c.documento || '—' }}</td>
                   <td data-label="Contato">{{ c.email || c.telefone || '—' }}</td>
                   <td data-label="Processo CNJ" class="mono">{{ c.numeroProcessoPrincipal || '—' }}</td>
@@ -228,6 +234,7 @@ import {
     .btn-lookup:disabled { opacity: 0.6; cursor: not-allowed; }
     .btn-lgpd { padding: 0.22rem 0.5rem; margin-right: 0.35rem; border-radius: 6px; border: 1px solid rgba(201, 162, 75, 0.38); background: transparent; color: #e5c982; font-size: 0.72rem; cursor: pointer; }
     .btn-pay { padding: 0.22rem 0.5rem; margin-right: 0.35rem; border-radius: 6px; border: 1px solid rgba(16, 185, 129, 0.45); background: rgba(16, 185, 129, 0.12); color: #6ee7b7; font-size: 0.72rem; font-weight: 600; cursor: pointer; }
+    .contato-obs { font-size: 0.72rem; color: #94a3b8; margin-top: 2px; }
     .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; }
     .kpi-card { padding: 0.85rem 1rem; border-radius: 10px; background: #0c0f16; border: 1px solid rgba(255, 255, 255, 0.08); display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
     .kpi-label { font-size: 0.72rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.04em; }
@@ -314,6 +321,7 @@ export class GestaoPanelComponent implements OnInit, OnChanges {
   novoContatoEmail = '';
   novoContatoTel = '';
   novoContatoProc = '';
+  novoContatoEndereco = '';
 
   readonly buscandoCadastro = signal(false);
   readonly exportando = signal(false);
@@ -377,13 +385,16 @@ export class GestaoPanelComponent implements OnInit, OnChanges {
       documento: this.novoContatoDoc.trim() || null,
       email: this.novoContatoEmail.trim() || null,
       telefone: this.novoContatoTel.trim() || null,
-      numeroProcessoPrincipal: this.novoContatoProc.trim() || null
+      numeroProcessoPrincipal: this.novoContatoProc.trim() || null,
+      observacoes: this.novoContatoEndereco.trim() || null
     }).subscribe({
       next: () => {
         this.novoContatoNome = '';
         this.novoContatoDoc = '';
+        this.novoContatoCep = '';
         this.novoContatoEmail = '';
         this.novoContatoTel = '';
+        this.novoContatoEndereco = '';
         this.salvando.set(false);
         this.carregarTudo();
       },
@@ -465,6 +476,8 @@ export class GestaoPanelComponent implements OnInit, OnChanges {
         if (res.razaoSocial) this.novoContatoNome = res.razaoSocial;
         if (res.email && !this.novoContatoEmail) this.novoContatoEmail = res.email;
         if (res.telefone && !this.novoContatoTel) this.novoContatoTel = res.telefone;
+        const endCnpj = [res.logradouro, res.municipio && res.uf ? `${res.municipio}/${res.uf}` : null].filter(Boolean).join(' — ');
+        if (endCnpj && !this.novoContatoEndereco) this.novoContatoEndereco = endCnpj;
         this.avisoCadastro.set(`BrasilAPI: ${res.razaoSocial}${res.situacaoCadastral ? ' · ' + res.situacaoCadastral : ''}${res.municipio && res.uf ? ' · ' + res.municipio + '/' + res.uf : ''}`);
         this.buscandoCadastro.set(false);
       },
@@ -486,7 +499,9 @@ export class GestaoPanelComponent implements OnInit, OnChanges {
     this.avisoCadastro.set(null);
     this.processoService.consultarCepOficial(digitos).subscribe({
       next: res => {
-        this.avisoCadastro.set(`CEP ${res.cep}: ${[res.rua, res.bairro, res.cidade + '/' + res.estado].filter(Boolean).join(' — ')}`);
+        const endFormatado = [res.rua, res.bairro, `${res.cidade}/${res.estado}`, `CEP ${res.cep}`].filter(Boolean).join(' — ');
+        this.novoContatoEndereco = endFormatado;
+        this.avisoCadastro.set(`Endereço preenchido: ${endFormatado}`);
         this.buscandoCadastro.set(false);
       },
       error: err => {
