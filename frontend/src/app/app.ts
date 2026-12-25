@@ -17,6 +17,7 @@ import { MinutaModalComponent } from './components/minuta-modal.component';
 import { LiquidacaoModalComponent } from './components/liquidacao-modal.component';
 import { KanbanPanelComponent } from './components/kanban-panel.component';
 import { InboxTriagemPanelComponent } from './components/inbox-triagem-panel.component';
+import { GeradorPecasPanelComponent } from './components/gerador-pecas-panel.component';
 import { JurisprudenciaPanelComponent } from './components/jurisprudencia-panel.component';
 import { JurimetriaTpuPanelComponent } from './components/jurimetria-tpu-panel.component';
 import {
@@ -67,7 +68,7 @@ export interface CnjDecodificado {
 @Component({
   selector: 'app-workspace',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, GestaoPanelComponent, SecurityPlatformPanelComponent, JurisprudenciaPanelComponent, JurimetriaTpuPanelComponent, DossieTagsBarComponent, ProdutividadePanelComponent, WatchlistDrawerComponent, RadarDjenDrawerComponent, WorkspaceModalComponent, FichaPatrimonialModalComponent, MinutaModalComponent, LiquidacaoModalComponent, KanbanPanelComponent, InboxTriagemPanelComponent],
+  imports: [CommonModule, FormsModule, RouterLink, GestaoPanelComponent, SecurityPlatformPanelComponent, JurisprudenciaPanelComponent, JurimetriaTpuPanelComponent, DossieTagsBarComponent, ProdutividadePanelComponent, WatchlistDrawerComponent, RadarDjenDrawerComponent, WorkspaceModalComponent, FichaPatrimonialModalComponent, MinutaModalComponent, LiquidacaoModalComponent, KanbanPanelComponent, InboxTriagemPanelComponent, GeradorPecasPanelComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss'
 })

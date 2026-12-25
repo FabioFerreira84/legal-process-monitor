@@ -218,6 +218,15 @@
     }
     @if (abaAtiva() === 'teses') {
       <section class="gestao-view-wrap">
+        <app-gerador-pecas-panel
+          [tenantId]="tenantIdAtivo()"
+          [cnj]="processoAtual()?.numeroCnjFormatado || numeroProcessoInput()"
+          [tribunal]="processoAtual()?.tribunal || ''"
+          [classe]="processoAtual()?.classe || ''"
+          [orgaoJulgador]="processoAtual()?.orgaoJulgador || ''"
+        />
+      </section>
+      <section class="gestao-view-wrap">
         <app-security-platform-panel
           modo="assistente"
           [tenantId]="tenantIdAtivo()"
