@@ -39,15 +39,21 @@ public static class CalculadoraJurimetriaDuracao
         "homologacao de acordo"
     ];
 
-    public static RelatorioJurimetriaDuracao Calcular(IReadOnlyCollection<Processo> processos, string? filtroTribunal = null)
+    public static RelatorioJurimetriaDuracao Calcular(
+        IReadOnlyCollection<Processo> processos,
+        string? filtroTribunal = null,
+        int diasLimiteParado = 90,
+        DateTime? referenciaUtc = null)
     {
+        var agora = referenciaUtc ?? DateTime.UtcNow;
         var filtrados = string.IsNullOrWhiteSpace(filtroTribunal)
             ? processos.ToList()
             : processos
                 .Where(p => string.Equals(p.Tribunal, filtroTribunal.Trim(), StringComparison.OrdinalIgnoreCase))
                 .ToList();
 
-        var medicoes = new List<(string Tribunal, string Classe, int Dias)>();
+        var medicoes = new List<(string Tribunal, string Classe, string Orgao, int Dias)>();
+        var parados = new List<AlertaProcessoParado>();
 
         foreach (var p in filtrados)
         {
@@ -64,8 +70,20 @@ public static class CalculadoraJurimetriaDuracao
 
             var trib = string.IsNullOrWhiteSpace(p.Tribunal) ? "NÃO INFORMADO" : p.Tribunal.Trim().ToUpperInvariant();
             var classe = string.IsNullOrWhiteSpace(p.Classe) ? "Não informada" : p.Classe.Trim();
+            var orgao = string.IsNullOrWhiteSpace(p.OrgaoJulgador) ? "Não informado" : p.OrgaoJulgador.Trim();
 
-            medicoes.Add((trib, classe, dias));
+            medicoes.Add((trib, classe, orgao, dias));
+
+            if (p.Movimentacoes.Count > 0)
+            {
+                var ultimaMov = p.Movimentacoes.Max(m => m.DataHora);
+                var diasParado = (int)Math.Floor((agora - ultimaMov).TotalDays);
+                if (diasParado >= Math.Max(1, diasLimiteParado))
+                {
+                    parados.Add(new AlertaProcessoParado(
+                        p.NumeroCnjFormatado, trib, p.OrgaoJulgador, p.Classe, diasParado));
+                }
+            }
         }
 
         double? mediaGeral = medicoes.Count > 0 ? Math.Round(medicoes.Average(m => m.Dias), 1) : null;
@@ -92,6 +110,17 @@ public static class CalculadoraJurimetriaDuracao
             _ => null
         };
 
+        var porOrgao = medicoes
+            .GroupBy(m => m.Orgao, StringComparer.OrdinalIgnoreCase)
+            .Select(g => CriarGrupo(g.Key, g.Select(x => x.Dias).ToList()))
+            .OrderByDescending(g => g.MediaDias)
+            .ThenByDescending(g => g.TotalProcessosAmostra)
+            .ToList();
+
+        var paradosOrdenados = parados
+            .OrderByDescending(x => x.DiasSemMovimentacao)
+            .ToList();
+
         return new RelatorioJurimetriaDuracao(
             TotalProcessosAnalisados: filtrados.Count,
             TotalComDuracaoMensuravel: medicoes.Count,
@@ -100,7 +129,9 @@ public static class CalculadoraJurimetriaDuracao
             PorTribunal: porTribunal,
             PorClasse: porClasse,
             Metodologia: "Dias corridos entre distribuição (ou 1ª movimentação) e marco final TPU/CNJ (julgamento, acórdão, trânsito em julgado, acordo ou arquivamento) ou última movimentação registrada.",
-            AvisoAmostra: aviso);
+            AvisoAmostra: aviso,
+            PorOrgaoJulgador: porOrgao,
+            ProcessosParados: paradosOrdenados);
     }
 
     private static DateTime? ObterDataFim(Processo p)

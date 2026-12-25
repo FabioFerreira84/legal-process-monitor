@@ -8,6 +8,7 @@ using LegalProcessMonitor.Api.Workers;
 using LegalProcessMonitor.Domain.Interfaces;
 using LegalProcessMonitor.Infrastructure.Configuration;
 using LegalProcessMonitor.Infrastructure.Connectors.Alerts;
+using LegalProcessMonitor.Infrastructure.Connectors.Cadastros;
 using LegalProcessMonitor.Infrastructure.Connectors.DataJud;
 using LegalProcessMonitor.Infrastructure.Connectors.Djen;
 using LegalProcessMonitor.Infrastructure.Connectors.Esaj;
@@ -170,6 +171,15 @@ builder.Services.AddHttpClient<StjJurisprudenciaConnector>(client =>
     maxRetries: 2,
     logger: sp.GetService<ILogger<ResilientOutboundHandler>>()));
 builder.Services.AddTransient<IJurisprudenciaConnector>(sp => sp.GetRequiredService<StjJurisprudenciaConnector>());
+builder.Services.AddHttpClient<IBrasilApiConnector, BrasilApiConnector>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(10);
+    client.DefaultRequestHeaders.Add("Accept", "application/json");
+    client.DefaultRequestHeaders.Add("User-Agent", "LegalProcessMonitor/3.5");
+}).AddHttpMessageHandler(sp => new ResilientOutboundHandler(
+    maxConcurrency: 4,
+    maxRetries: 1,
+    logger: sp.GetService<ILogger<ResilientOutboundHandler>>()));
 
 // Persistência Relacional Multi-Tenant em SQLite (Modo WAL)
 var sqlitePath = builder.Configuration["Sqlite:DatabasePath"]
@@ -199,6 +209,8 @@ builder.Services.AddSingleton<IConectorCacheRepository>(_ =>
     new SqliteConectorCacheRepository(sqliteConnString));
 builder.Services.AddSingleton<IPreferenciasUsuarioRepository>(_ =>
     new SqlitePreferenciasUsuarioRepository(sqliteConnString));
+builder.Services.AddSingleton<IProcessoTagRepository>(_ =>
+    new SqliteProcessoTagRepository(sqliteConnString));
 
 // Configuração de Persistência de Processos (MongoDB com Fallback Relacional Durável em SQLite)
 var activeStorageMode = "SQLite-WAL";
