@@ -19,4 +19,6 @@ public interface ITpuCatalogRepository
         CancellationToken ct = default);
 
     Task<int> ContarAsync(TipoTabelaTpu? tipo = null, CancellationToken ct = default);
+
+    Task<int> ImportarLoteAsync(IReadOnlyList<ItemTabelaTpu> itens, CancellationToken ct = default);
 }

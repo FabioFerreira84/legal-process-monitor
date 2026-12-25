@@ -18,7 +18,8 @@ public static class MotorRecomendacaoTese
     public static IReadOnlyList<RecomendacaoTeseResult> RecomendarParaProcesso(
         Processo processo,
         IReadOnlyList<TeseJuridicaTenant> bancoTeses,
-        IReadOnlyList<AplicacaoTeseProcesso>? historicoAplicacoes = null)
+        IReadOnlyList<AplicacaoTeseProcesso>? historicoAplicacoes = null,
+        IReadOnlyCollection<int>? codigosTpuProcesso = null)
     {
         ArgumentNullException.ThrowIfNull(processo);
         if (bancoTeses is null || bancoTeses.Count == 0)
@@ -91,6 +92,19 @@ public static class MotorRecomendacaoTese
                 if ((corpusProcesso.Contains("sisbajud") || corpusProcesso.Contains("penhora") || corpusProcesso.Contains("execucao") || corpusProcesso.Contains("bloqueio")) &&
                     areaNorm.Contains("execu"))
                     score += 20;
+            }
+
+            // Bônus determinístico quando a tese referencia código oficial TPU/CNJ presente nos autos
+            if (codigosTpuProcesso is { Count: > 0 })
+            {
+                var teseText = $"{tese.Titulo} {tese.FundamentacaoLegal} {string.Join(" ", tese.EventosGatilho ?? Array.Empty<string>())}";
+                var matchedCode = codigosTpuProcesso.FirstOrDefault(code =>
+                    code > 0 && teseText.Contains(code.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal));
+                if (matchedCode > 0)
+                {
+                    score += 24;
+                    termosEncontrados.Add($"TPU {matchedCode}");
+                }
             }
 
             // Verifica se a tese já foi aplicada exatamente neste processo
