@@ -96,6 +96,17 @@
           <small>Arraste os itens para reordenar</small>
           <button type="button" class="sidebar-reset-btn" (click)="restaurarMenuPadrao()">Restaurar</button>
         </div>
+        <div class="sidebar-home-pref">
+          <small>Tela inicial</small>
+          <select [ngModel]="telaInicialPadrao()" (ngModelChange)="definirTelaInicial($event)">
+            <option value="dossie">Dossiê</option>
+            <option value="inbox">Inbox</option>
+            <option value="prazos">Prazos</option>
+            <option value="contatos">Contatos</option>
+            <option value="financeiro">Financeiro</option>
+            <option value="base">Base & IA</option>
+          </select>
+        </div>
       }
     </nav>
 

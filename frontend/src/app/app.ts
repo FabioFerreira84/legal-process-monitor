@@ -125,6 +125,7 @@ export class App implements OnInit {
   private readonly menuPadrao = ['dossie', 'inbox', 'prazos', 'contatos', 'financeiro', 'base'] as const;
   personalizandoMenu = signal(false);
   menuArrastando = signal<string | null>(null);
+  telaInicialPadrao = signal<string>('dossie');
   ordemMenuSidebar = signal<string[]>([...this.menuPadrao]);
   itensMenuOcultos = signal<string[]>([]);
 
@@ -139,33 +140,81 @@ export class App implements OnInit {
   }
 
   private carregarPrefsMenu(): void {
-    try {
-      const raw = localStorage.getItem(this.chavePrefsMenu());
-      if (!raw) return;
-      const parsed = JSON.parse(raw) as { ordem?: string[]; ocultos?: string[] };
-      const validos = new Set<string>(this.menuPadrao);
-      if (Array.isArray(parsed.ordem)) {
-        const filtrada = parsed.ordem.filter(id => validos.has(id));
+    const validos = new Set<string>(this.menuPadrao);
+    const aplicar = (parsed: { telaInicial?: string; ordem?: string[]; ordemMenuSidebar?: string[]; ocultos?: string[]; itensMenuOcultos?: string[] }, navegarInicial = false) => {
+      const ordem = parsed.ordemMenuSidebar ?? parsed.ordem;
+      if (Array.isArray(ordem)) {
+        const filtrada = ordem.filter(id => validos.has(id));
         const faltantes = this.menuPadrao.filter(id => !filtrada.includes(id));
         this.ordemMenuSidebar.set([...filtrada, ...faltantes]);
       }
-      if (Array.isArray(parsed.ocultos)) {
-        this.itensMenuOcultos.set(parsed.ocultos.filter(id => validos.has(id) && id !== 'dossie'));
+      const ocultos = parsed.itensMenuOcultos ?? parsed.ocultos;
+      if (Array.isArray(ocultos)) {
+        this.itensMenuOcultos.set(ocultos.filter(id => validos.has(id) && id !== 'dossie'));
       }
+      if (parsed.telaInicial && validos.has(parsed.telaInicial)) {
+        this.telaInicialPadrao.set(parsed.telaInicial);
+        if (navegarInicial && parsed.telaInicial !== 'dossie') {
+          this.selecionarItemMenu(parsed.telaInicial);
+        }
+      }
+    };
+
+    try {
+      const raw = localStorage.getItem(this.chavePrefsMenu());
+      if (raw) aplicar(JSON.parse(raw), true);
     } catch {
-      // ignora preferência inválida
+      // ignora preferência local inválida
     }
+
+    this.processoService.obterPreferenciasUsuario(this.tenantIdAtivo()).subscribe({
+      next: remoto => {
+        aplicar(remoto, false);
+        try {
+          localStorage.setItem(
+            this.chavePrefsMenu(),
+            JSON.stringify({
+              telaInicial: remoto.telaInicial,
+              ordem: remoto.ordemMenuSidebar,
+              ocultos: remoto.itensMenuOcultos
+            })
+          );
+        } catch {}
+      },
+      error: () => {
+        // mantém cache local quando offline
+      }
+    });
   }
 
   private salvarPrefsMenu(): void {
+    const payload = {
+      telaInicial: this.telaInicialPadrao(),
+      ordemMenuSidebar: this.ordemMenuSidebar(),
+      itensMenuOcultos: this.itensMenuOcultos()
+    };
     try {
       localStorage.setItem(
         this.chavePrefsMenu(),
-        JSON.stringify({ ordem: this.ordemMenuSidebar(), ocultos: this.itensMenuOcultos() })
+        JSON.stringify({
+          telaInicial: payload.telaInicial,
+          ordem: payload.ordemMenuSidebar,
+          ocultos: payload.itensMenuOcultos
+        })
       );
     } catch {
       // storage indisponível
     }
+    this.processoService.salvarPreferenciasUsuario(this.tenantIdAtivo(), payload).subscribe({
+      error: () => {
+        // mantém salvo localmente se API estiver offline
+      }
+    });
+  }
+
+  definirTelaInicial(tela: string): void {
+    this.telaInicialPadrao.set(tela);
+    this.salvarPrefsMenu();
   }
 
   iniciarDragMenu(id: string): void {
@@ -205,6 +254,7 @@ export class App implements OnInit {
   }
 
   restaurarMenuPadrao(): void {
+    this.telaInicialPadrao.set('dossie');
     this.ordemMenuSidebar.set([...this.menuPadrao]);
     this.itensMenuOcultos.set([]);
     this.salvarPrefsMenu();
