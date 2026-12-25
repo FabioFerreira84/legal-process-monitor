@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using LegalProcessMonitor.Domain.Entities;
@@ -78,5 +79,30 @@ public sealed class TpuController : ControllerBase
         }
 
         return Ok(item);
+    }
+
+    /// <summary>
+    /// Importa ou atualiza em lote itens oficiais das Tabelas Processuais Unificadas (TPU/CNJ).
+    /// </summary>
+    [HttpPost("importar")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ImportarLote(
+        [FromBody] IReadOnlyList<ItemTabelaTpu> itens,
+        CancellationToken ct = default)
+    {
+        if (itens is null || itens.Count == 0)
+        {
+            return BadRequest(new ProblemDetails
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Lista vazia.",
+                Detail = "Envie ao menos um item TPU (codigo, tipo, nome)."
+            });
+        }
+
+        var importados = await _tpuRepository.ImportarLoteAsync(itens, ct);
+        var total = await _tpuRepository.ContarAsync(ct: ct);
+        return Ok(new { importados, totalCatalogo = total });
     }
 }

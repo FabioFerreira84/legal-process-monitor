@@ -244,6 +244,42 @@ public sealed class SqliteTpuCatalogRepository : ITpuCatalogRepository
         return Convert.ToInt32(result, CultureInfo.InvariantCulture);
     }
 
+    public async Task<int> ImportarLoteAsync(IReadOnlyList<ItemTabelaTpu> itens, CancellationToken ct = default)
+    {
+        if (itens is null || itens.Count == 0) return 0;
+
+        await using var conn = new SqliteConnection(_connectionString);
+        await conn.OpenAsync(ct);
+        await using var tx = (SqliteTransaction)await conn.BeginTransactionAsync(ct);
+
+        var inseridos = 0;
+        foreach (var item in itens)
+        {
+            if (item.Codigo <= 0 || string.IsNullOrWhiteSpace(item.Nome)) continue;
+
+            await using var cmd = conn.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = """
+                INSERT INTO tpu_catalogo (codigo, tipo, nome, nome_normalizado, codigo_pai)
+                VALUES ($codigo, $tipo, $nome, $nomeNorm, $pai)
+                ON CONFLICT(codigo, tipo) DO UPDATE SET
+                    nome = excluded.nome,
+                    nome_normalizado = excluded.nome_normalizado,
+                    codigo_pai = excluded.codigo_pai;
+                """;
+            cmd.Parameters.AddWithValue("$codigo", item.Codigo);
+            cmd.Parameters.AddWithValue("$tipo", (int)item.Tipo);
+            cmd.Parameters.AddWithValue("$nome", item.Nome.Trim());
+            cmd.Parameters.AddWithValue("$nomeNorm", Normalizar(item.Nome));
+            cmd.Parameters.AddWithValue("$pai", item.CodigoPai.HasValue ? item.CodigoPai.Value : DBNull.Value);
+            await cmd.ExecuteNonQueryAsync(ct);
+            inseridos++;
+        }
+
+        await tx.CommitAsync(ct);
+        return inseridos;
+    }
+
     private static ItemTabelaTpu Mapear(SqliteDataReader reader)
     {
         var codigo = reader.GetInt32(0);
