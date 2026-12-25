@@ -29,6 +29,7 @@ import {
             <button [class.active]="filtroTipo() === 'todos'" (click)="filtroTipo.set('todos')">Todos ({{ contatos().length }})</button>
             <button [class.active]="filtroTipo() === 'clientes'" (click)="filtroTipo.set('clientes')">Clientes ({{ totalClientes() }})</button>
             <button [class.active]="filtroTipo() === 'fornecedores'" (click)="filtroTipo.set('fornecedores')">Fornecedores ({{ totalFornecedores() }})</button>
+            <button class="btn-export" type="button" (click)="exportarContatosExcel()" [disabled]="exportando()">Exportar Excel</button>
           </div>
         </div>
 
@@ -38,12 +39,23 @@ import {
             <option [ngValue]="1">Fornecedor</option>
           </select>
           <input type="text" [(ngModel)]="novoContatoNome" name="nome" placeholder="Nome / Razão Social *" required />
-          <input type="text" [(ngModel)]="novoContatoDoc" name="doc" placeholder="CPF / CNPJ" />
+          <div class="inline-lookup">
+            <input type="text" [(ngModel)]="novoContatoDoc" name="doc" placeholder="CPF / CNPJ" />
+            <button type="button" class="btn-lookup" (click)="buscarCnpj()" [disabled]="buscandoCadastro()" title="Consultar CNPJ na BrasilAPI / Receita Federal">CNPJ</button>
+          </div>
+          <div class="inline-lookup">
+            <input type="text" [(ngModel)]="novoContatoCep" name="cep" placeholder="CEP (opcional)" />
+            <button type="button" class="btn-lookup" (click)="buscarCep()" [disabled]="buscandoCadastro()" title="Consultar CEP na BrasilAPI / Correios">CEP</button>
+          </div>
           <input type="email" [(ngModel)]="novoContatoEmail" name="email" placeholder="E-mail" />
           <input type="text" [(ngModel)]="novoContatoTel" name="tel" placeholder="Telefone" />
           <input type="text" [(ngModel)]="novoContatoProc" name="proc" placeholder="Nº CNJ vinculado" />
           <button type="submit" class="btn-primary" [disabled]="salvando()">+ Salvar</button>
         </form>
+
+        @if (avisoCadastro()) {
+          <div class="gestao-info">{{ avisoCadastro() }}</div>
+        }
 
         @if (erro()) {
           <div class="gestao-error">{{ erro() }}</div>
@@ -114,6 +126,7 @@ import {
                   <td data-label="Contato">{{ c.email || c.telefone || '—' }}</td>
                   <td data-label="Processo CNJ" class="mono">{{ c.numeroProcessoPrincipal || '—' }}</td>
                   <td class="actions-cell" data-label="Ação">
+                    <button class="btn-lgpd" type="button" (click)="exportarLgpd(c)" title="Exportar dados pessoais (LGPD Art. 18)">LGPD</button>
                     <button class="btn-del" (click)="removerContato(c.id)" title="Remover">Remover</button>
                   </td>
                 </tr>
@@ -131,7 +144,10 @@ import {
             <h2>Financeiro Jurídico</h2>
             <p class="gestao-sub">Honorários, custas e despesas vinculadas a Clientes, Fornecedores e Processos CNJ.</p>
           </div>
-          <button class="btn-refresh" (click)="carregarTudo()">Atualizar</button>
+          <div class="filtro-pills">
+            <button class="btn-export" type="button" (click)="exportarFinanceiroExcel()" [disabled]="exportando()">Exportar Excel</button>
+            <button class="btn-refresh" (click)="carregarTudo()">Atualizar</button>
+          </div>
         </div>
 
         @if (resumo(); as r) {
@@ -277,6 +293,14 @@ import {
     .btn-primary { padding: 0.5rem 0.9rem; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.15); background: #2563eb; color: #fff; font-weight: 600; cursor: pointer; font-size: 0.82rem; }
     .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
     .gestao-error { padding: 0.6rem 0.85rem; border-radius: 8px; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.3); color: #fca5a5; font-size: 0.82rem; }
+    .gestao-info { padding: 0.55rem 0.85rem; border-radius: 8px; background: rgba(201, 162, 75, 0.1); border: 1px solid rgba(201, 162, 75, 0.3); color: #e5c982; font-size: 0.8rem; }
+    .btn-export { padding: 0.4rem 0.75rem; border-radius: 8px; border: 1px solid rgba(201, 162, 75, 0.45); background: rgba(201, 162, 75, 0.12); color: #e5c982; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+    .btn-export:disabled { opacity: 0.6; cursor: not-allowed; }
+    .inline-lookup { display: flex; gap: 0.3rem; }
+    .inline-lookup input { flex: 1; min-width: 0; }
+    .btn-lookup { padding: 0.4rem 0.55rem; border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.3); background: #161d2b; color: #e2e8f0; font-size: 0.72rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .btn-lookup:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-lgpd { padding: 0.22rem 0.5rem; margin-right: 0.35rem; border-radius: 6px; border: 1px solid rgba(201, 162, 75, 0.38); background: transparent; color: #e5c982; font-size: 0.72rem; cursor: pointer; }
     .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; }
     .kpi-card { padding: 0.85rem 1rem; border-radius: 10px; background: #0c0f16; border: 1px solid rgba(255, 255, 255, 0.08); display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
     .kpi-label { font-size: 0.72rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.04em; }
@@ -352,9 +376,14 @@ export class GestaoPanelComponent implements OnInit, OnChanges {
   novoContatoTipo: TipoContatoComercial = 0;
   novoContatoNome = '';
   novoContatoDoc = '';
+  novoContatoCep = '';
   novoContatoEmail = '';
   novoContatoTel = '';
   novoContatoProc = '';
+
+  readonly buscandoCadastro = signal(false);
+  readonly exportando = signal(false);
+  readonly avisoCadastro = signal<string | null>(null);
 
   // Form lancamento
   novoLancTipo: TipoLancamentoFinanceiro = 0;
@@ -470,5 +499,101 @@ export class GestaoPanelComponent implements OnInit, OnChanges {
       next: () => this.carregarTudo(),
       error: () => this.erro.set('Erro ao remover lançamento.')
     });
+  }
+
+  buscarCnpj(): void {
+    const digitos = (this.novoContatoDoc || '').replace(/\D/g, '');
+    if (digitos.length !== 14) {
+      this.erro.set('Informe um CNPJ com 14 dígitos para consultar na Receita Federal.');
+      return;
+    }
+    this.buscandoCadastro.set(true);
+    this.erro.set(null);
+    this.avisoCadastro.set(null);
+    this.processoService.consultarCnpjOficial(digitos).subscribe({
+      next: res => {
+        if (res.razaoSocial) this.novoContatoNome = res.razaoSocial;
+        if (res.email && !this.novoContatoEmail) this.novoContatoEmail = res.email;
+        if (res.telefone && !this.novoContatoTel) this.novoContatoTel = res.telefone;
+        this.avisoCadastro.set(`BrasilAPI: ${res.razaoSocial}${res.situacaoCadastral ? ' · ' + res.situacaoCadastral : ''}${res.municipio && res.uf ? ' · ' + res.municipio + '/' + res.uf : ''}`);
+        this.buscandoCadastro.set(false);
+      },
+      error: err => {
+        this.erro.set(err?.error?.detail || 'CNPJ não encontrado na BrasilAPI.');
+        this.buscandoCadastro.set(false);
+      }
+    });
+  }
+
+  buscarCep(): void {
+    const digitos = (this.novoContatoCep || '').replace(/\D/g, '');
+    if (digitos.length !== 8) {
+      this.erro.set('Informe um CEP com 8 dígitos.');
+      return;
+    }
+    this.buscandoCadastro.set(true);
+    this.erro.set(null);
+    this.avisoCadastro.set(null);
+    this.processoService.consultarCepOficial(digitos).subscribe({
+      next: res => {
+        this.avisoCadastro.set(`CEP ${res.cep}: ${[res.rua, res.bairro, res.cidade + '/' + res.estado].filter(Boolean).join(' — ')}`);
+        this.buscandoCadastro.set(false);
+      },
+      error: err => {
+        this.erro.set(err?.error?.detail || 'CEP não encontrado na BrasilAPI.');
+        this.buscandoCadastro.set(false);
+      }
+    });
+  }
+
+  exportarContatosExcel(): void {
+    if (this.exportando()) return;
+    this.exportando.set(true);
+    this.processoService.baixarContatosExcelBlob(this.tenantId).subscribe({
+      next: blob => {
+        this.salvarBlob(blob, `contatos-${this.tenantId}.xlsx`);
+        this.exportando.set(false);
+      },
+      error: () => {
+        this.erro.set('Falha ao exportar Excel de contatos.');
+        this.exportando.set(false);
+      }
+    });
+  }
+
+  exportarFinanceiroExcel(): void {
+    if (this.exportando()) return;
+    this.exportando.set(true);
+    this.processoService.baixarFinanceiroExcelBlob(this.tenantId).subscribe({
+      next: blob => {
+        this.salvarBlob(blob, `financeiro-${this.tenantId}.xlsx`);
+        this.exportando.set(false);
+      },
+      error: () => {
+        this.erro.set('Falha ao exportar Excel financeiro.');
+        this.exportando.set(false);
+      }
+    });
+  }
+
+  exportarLgpd(c: ContatoComercial): void {
+    this.processoService.exportarLgpdContato(this.tenantId, c.id).subscribe({
+      next: data => {
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        this.salvarBlob(blob, `lgpd-${c.id}.json`);
+      },
+      error: () => this.erro.set('Falha ao gerar exportação LGPD.')
+    });
+  }
+
+  private salvarBlob(blob: Blob, nomeArquivo: string): void {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = nomeArquivo;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 }

@@ -653,6 +653,99 @@ export class ProcessoService {
     return this.http.get(url, { responseType: 'blob' });
   }
 
+  baixarDossieWordBlob(
+    numeroProcesso: string,
+    params?: {
+      tribunal?: string;
+      classe?: string;
+      orgaoJulgador?: string;
+      ultimoAndamento?: string;
+    }
+  ): Observable<Blob> {
+    const q = new URLSearchParams();
+    if (params?.tribunal) q.set('tribunal', params.tribunal);
+    if (params?.classe) q.set('classe', params.classe);
+    if (params?.orgaoJulgador) q.set('orgaoJulgador', params.orgaoJulgador);
+    if (params?.ultimoAndamento) q.set('ultimoAndamento', params.ultimoAndamento);
+    const qs = q.toString();
+    const url = `${this.baseUrl}/exportacoes/processos/${encodeURIComponent(numeroProcesso)}/dossie.docx${qs ? `?${qs}` : ''}`;
+    return this.http.get(url, { responseType: 'blob' });
+  }
+
+  baixarContatosExcelBlob(tenantId: string): Observable<Blob> {
+    return this.http.get(`${this.baseUrl}/exportacoes/contatos.xlsx`, {
+      ...this.headersTenant(tenantId),
+      responseType: 'blob'
+    });
+  }
+
+  baixarFinanceiroExcelBlob(tenantId: string): Observable<Blob> {
+    return this.http.get(`${this.baseUrl}/exportacoes/financeiro.xlsx`, {
+      ...this.headersTenant(tenantId),
+      responseType: 'blob'
+    });
+  }
+
+  consultarCnpjOficial(cnpj: string): Observable<{
+    cnpj: string;
+    razaoSocial: string;
+    nomeFantasia?: string | null;
+    situacaoCadastral?: string | null;
+    municipio?: string | null;
+    uf?: string | null;
+    logradouro?: string | null;
+    email?: string | null;
+    telefone?: string | null;
+  }> {
+    const digitos = (cnpj || '').replace(/\D/g, '');
+    return this.http.get<any>(`${this.baseUrl}/cadastros/cnpj/${encodeURIComponent(digitos)}`);
+  }
+
+  consultarCepOficial(cep: string): Observable<{
+    cep: string;
+    estado: string;
+    cidade: string;
+    bairro?: string | null;
+    rua?: string | null;
+  }> {
+    const digitos = (cep || '').replace(/\D/g, '');
+    return this.http.get<any>(`${this.baseUrl}/cadastros/cep/${encodeURIComponent(digitos)}`);
+  }
+
+  listarTagsProcesso(tenantId: string, cnj: string): Observable<Array<{ id: string; nome: string; corHex: string }>> {
+    return this.http.get<Array<{ id: string; nome: string; corHex: string }>>(
+      `${this.baseUrl}/processos/${encodeURIComponent(cnj)}/tags`,
+      this.headersTenant(tenantId)
+    );
+  }
+
+  adicionarTagProcesso(
+    tenantId: string,
+    cnj: string,
+    nome: string,
+    corHex = '#c9a24b'
+  ): Observable<{ id: string; nome: string; corHex: string }> {
+    return this.http.post<{ id: string; nome: string; corHex: string }>(
+      `${this.baseUrl}/processos/${encodeURIComponent(cnj)}/tags`,
+      { nome, corHex },
+      this.headersTenant(tenantId)
+    );
+  }
+
+  removerTagProcesso(tenantId: string, cnj: string, tagId: string): Observable<void> {
+    return this.http.delete<void>(
+      `${this.baseUrl}/processos/${encodeURIComponent(cnj)}/tags/${encodeURIComponent(tagId)}`,
+      this.headersTenant(tenantId)
+    );
+  }
+
+  exportarLgpdContato(tenantId: string, contatoId: string): Observable<unknown> {
+    return this.http.get(
+      `${this.baseUrl}/governanca/lgpd/exportar-contato/${encodeURIComponent(contatoId)}`,
+      this.headersTenant(tenantId)
+    );
+  }
+
   obterPreferenciasUsuario(tenantId: string): Observable<{
     telaInicial: string;
     ordemMenuSidebar: string[];

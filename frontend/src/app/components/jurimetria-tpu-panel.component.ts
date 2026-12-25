@@ -12,6 +12,14 @@ interface MetricaDuracaoGrupo {
   maxDias: number;
 }
 
+interface AlertaProcessoParado {
+  numeroCnjFormatado: string;
+  tribunal: string;
+  orgaoJulgador?: string | null;
+  classe?: string | null;
+  diasSemMovimentacao: number;
+}
+
 interface RelatorioJurimetriaDuracao {
   totalProcessosAnalisados: number;
   totalComDuracaoMensuravel: number;
@@ -19,6 +27,8 @@ interface RelatorioJurimetriaDuracao {
   medianaGeralDias?: number | null;
   porTribunal: MetricaDuracaoGrupo[];
   porClasse: MetricaDuracaoGrupo[];
+  porOrgaoJulgador?: MetricaDuracaoGrupo[] | null;
+  processosParados?: AlertaProcessoParado[] | null;
   metodologia: string;
   avisoAmostra?: string | null;
 }
@@ -59,6 +69,12 @@ interface ResultadoBuscaTpu {
               <option value="TRF2">TRF2</option>
               <option value="TRF3">TRF3</option>
               <option value="STJ">STJ</option>
+            </select>
+            <select [(ngModel)]="diasParado" name="diasParado" (ngModelChange)="carregarJurimetria()" title="Limite para alerta de processo parado">
+              <option [ngValue]="30">Parado ≥ 30d</option>
+              <option [ngValue]="60">Parado ≥ 60d</option>
+              <option [ngValue]="90">Parado ≥ 90d</option>
+              <option [ngValue]="180">Parado ≥ 180d</option>
             </select>
             <button type="button" class="btn-ghost" (click)="carregarJurimetria()" [disabled]="carregandoJur()">
               {{ carregandoJur() ? 'Atualizando...' : 'Atualizar' }}
@@ -116,6 +132,50 @@ interface ResultadoBuscaTpu {
               </table>
             </div>
           }
+          @if (j.porOrgaoJulgador && j.porOrgaoJulgador.length > 0) {
+            <div class="jt-subblock">
+              <h3 class="jt-mini-title">Gargalos por Vara / Câmara</h3>
+              <div class="jt-table-wrap">
+                <table class="jt-table">
+                  <thead>
+                    <tr>
+                      <th>Órgão Julgador</th>
+                      <th class="num">N</th>
+                      <th class="num">Média (d)</th>
+                      <th class="num">Mediana (d)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (o of j.porOrgaoJulgador; track o.grupo) {
+                      <tr>
+                        <td>{{ o.grupo }}</td>
+                        <td class="num lex-tabular">{{ o.totalProcessosAmostra }}</td>
+                        <td class="num lex-tabular">{{ o.mediaDias }}</td>
+                        <td class="num lex-tabular">{{ o.medianaDias }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          }
+
+          @if (j.processosParados && j.processosParados.length > 0) {
+            <div class="jt-subblock">
+              <h3 class="jt-mini-title">Alerta: Processos Parados (≥ {{ diasParado }} dias)</h3>
+              <div class="jt-stalled-list">
+                @for (p of j.processosParados; track p.numeroCnjFormatado) {
+                  <div class="jt-stalled-row">
+                    <span class="jt-badge">{{ p.tribunal }}</span>
+                    <strong class="lex-tabular">{{ p.numeroCnjFormatado }}</strong>
+                    <span class="jt-stalled-org">{{ p.orgaoJulgador || p.classe || '—' }}</span>
+                    <span class="jt-stalled-days lex-tabular">{{ p.diasSemMovimentacao }}d sem mov.</span>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+
           <p class="jt-method">{{ j.metodologia }}</p>
         } @else if (erroJur()) {
           <div class="jt-warn">{{ erroJur() }}</div>
@@ -194,6 +254,12 @@ interface ResultadoBuscaTpu {
     .jt-name { color: #e2e8f0; }
     .jt-kind { font-size: 0.68rem; color: #94a3b8; padding: 0.1rem 0.45rem; border-radius: 999px; border: 1px solid rgba(255,255,255,0.12); }
     .jt-empty { margin: 0; font-size: 0.78rem; color: #64748b; }
+    .jt-subblock { display: flex; flex-direction: column; gap: 0.45rem; padding-top: 0.45rem; border-top: 1px solid rgba(255,255,255,0.06); }
+    .jt-mini-title { margin: 0; font-size: 0.74rem; color: #cbd5e1; text-transform: uppercase; letter-spacing: 0.05em; }
+    .jt-stalled-list { display: flex; flex-direction: column; gap: 0.35rem; }
+    .jt-stalled-row { display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap; padding: 0.45rem 0.6rem; border-radius: 7px; background: rgba(239,68,68,0.06); border: 1px solid rgba(239,68,68,0.22); font-size: 0.76rem; color: #e2e8f0; }
+    .jt-stalled-org { flex: 1; color: #94a3b8; min-width: 140px; }
+    .jt-stalled-days { font-weight: 700; color: #fca5a5; }
   `]
 })
 export class JurimetriaTpuPanelComponent implements OnInit {
@@ -204,6 +270,7 @@ export class JurimetriaTpuPanelComponent implements OnInit {
       : 'https://legal-process-monitor-api.onrender.com/api';
 
   filtroTribunal = '';
+  diasParado = 90;
   readonly carregandoJur = signal(false);
   readonly erroJur = signal<string | null>(null);
   readonly jurimetria = signal<RelatorioJurimetriaDuracao | null>(null);
@@ -223,7 +290,7 @@ export class JurimetriaTpuPanelComponent implements OnInit {
     this.carregandoJur.set(true);
     this.erroJur.set(null);
 
-    const params = new URLSearchParams({ limite: '200' });
+    const params = new URLSearchParams({ limite: '200', diasParado: String(this.diasParado) });
     if (this.filtroTribunal) params.set('tribunal', this.filtroTribunal);
 
     this.http.get<RelatorioJurimetriaDuracao>(`${this.baseUrl}/jurimetria/duracao?${params.toString()}`).subscribe({
