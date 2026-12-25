@@ -229,6 +229,8 @@ builder.Services.AddSingleton<IRegraAlertaDjenRepository>(sp =>
     sp.GetRequiredService<SqliteAlertasESessaoRepositories>());
 builder.Services.AddSingleton<IRefreshTokenRepository>(sp =>
     sp.GetRequiredService<SqliteAlertasESessaoRepositories>());
+builder.Services.AddSingleton<IPoloEscritorioRepository>(_ =>
+    new SqlitePoloEscritorioRepository(sqliteConnString));
 
 // Configuração de Persistência de Processos (MongoDB com Fallback Relacional Durável em SQLite)
 var activeStorageMode = "SQLite-WAL";
