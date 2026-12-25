@@ -10,6 +10,13 @@ public sealed record MetricaDuracaoGrupo(
     int MinDias,
     int MaxDias);
 
+public sealed record AlertaProcessoParado(
+    string NumeroCnjFormatado,
+    string Tribunal,
+    string? OrgaoJulgador,
+    string? Classe,
+    int DiasSemMovimentacao);
+
 public sealed record RelatorioJurimetriaDuracao(
     int TotalProcessosAnalisados,
     int TotalComDuracaoMensuravel,
@@ -18,4 +25,6 @@ public sealed record RelatorioJurimetriaDuracao(
     IReadOnlyList<MetricaDuracaoGrupo> PorTribunal,
     IReadOnlyList<MetricaDuracaoGrupo> PorClasse,
     string Metodologia,
-    string? AvisoAmostra = null);
+    string? AvisoAmostra = null,
+    IReadOnlyList<MetricaDuracaoGrupo>? PorOrgaoJulgador = null,
+    IReadOnlyList<AlertaProcessoParado>? ProcessosParados = null);
