@@ -746,6 +746,24 @@ export class ProcessoService {
     );
   }
 
+  baixarPrazoIcsBlob(
+    numeroProcesso: string,
+    params?: { dataMarco?: string; diasUteis?: number; tribunal?: string; classe?: string; orgaoJulgador?: string; prazoEmDobro?: boolean }
+  ): Observable<Blob> {
+    const q = new URLSearchParams();
+    if (params?.dataMarco) q.set('dataMarco', params.dataMarco);
+    if (params?.diasUteis) q.set('diasUteis', String(params.diasUteis));
+    if (params?.tribunal) q.set('tribunal', params.tribunal);
+    if (params?.classe) q.set('classe', params.classe);
+    if (params?.orgaoJulgador) q.set('orgaoJulgador', params.orgaoJulgador);
+    if (params?.prazoEmDobro) q.set('prazoEmDobro', 'true');
+    const qs = q.toString();
+    return this.http.get(
+      `${this.baseUrl}/produtividade/processos/${encodeURIComponent(numeroProcesso)}/exportar-ics${qs ? `?${qs}` : ''}`,
+      { responseType: 'blob' }
+    );
+  }
+
   obterPreferenciasUsuario(tenantId: string): Observable<{
     telaInicial: string;
     ordemMenuSidebar: string[];

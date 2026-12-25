@@ -100,6 +100,9 @@ export class App implements OnInit {
   erro = signal<string | null>(null);
   exportandoPdf = signal(false);
   exportandoWord = signal(false);
+  exportandoIcs = signal(false);
+  private aguardandoAtalhoG = false;
+  private timerAtalhoG: ReturnType<typeof setTimeout> | null = null;
   tagsProcesso = signal<Array<{ id: string; nome: string; corHex: string }>>([]);
   novaTagNome = '';
   processoAtual = signal<Processo | null>(null);
@@ -1036,13 +1039,17 @@ export class App implements OnInit {
     return lista.sort((a, b) => b.scoreAderencia - a.scoreAderencia || b.tese.totalUsos - a.tese.totalUsos);
   });
 
-  // Atalhos Globais de Teclado
+  // Atalhos Globais de Teclado (Ctrl/Cmd+K, Esc, e sequência G+D/I/P/C/F/B)
   @HostListener('window:keydown', ['$event'])
   handleKeyboardEvent(event: KeyboardEvent) {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
       event.preventDefault();
       this.abrirSpotlight();
-    } else if (event.key === 'Escape') {
+      return;
+    }
+
+    if (event.key === 'Escape') {
+      this.aguardandoAtalhoG = false;
       if (this.magistradoModalAberto()) {
         this.fecharDossieMagistrado();
       } else if (this.visualizadorAberto()) {
@@ -1056,6 +1063,32 @@ export class App implements OnInit {
       } else if (this.modalWorkspaceAberto()) {
         this.modalWorkspaceAberto.set(false);
       }
+      return;
+    }
+
+    // Não intercepta digitação em campos de formulário
+    const tag = (event.target as HTMLElement | null)?.tagName?.toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select' || event.ctrlKey || event.metaKey || event.altKey) {
+      return;
+    }
+
+    const tecla = event.key.toLowerCase();
+    if (this.aguardandoAtalhoG) {
+      this.aguardandoAtalhoG = false;
+      if (this.timerAtalhoG) clearTimeout(this.timerAtalhoG);
+      const mapa: Record<string, string> = { d: 'dossie', i: 'inbox', p: 'prazos', c: 'contatos', f: 'financeiro', b: 'base' };
+      const destino = mapa[tecla];
+      if (destino) {
+        event.preventDefault();
+        this.selecionarItemMenu(destino);
+      }
+      return;
+    }
+
+    if (tecla === 'g') {
+      this.aguardandoAtalhoG = true;
+      if (this.timerAtalhoG) clearTimeout(this.timerAtalhoG);
+      this.timerAtalhoG = setTimeout(() => { this.aguardandoAtalhoG = false; }, 1200);
     }
   }
 
@@ -1134,6 +1167,41 @@ export class App implements OnInit {
         error: () => {
           this.erro.set('Não foi possível gerar o Word (.docx) agora.');
           this.exportandoWord.set(false);
+        }
+      });
+  }
+
+  exportarPrazoIcsApi(): void {
+    const proc = this.processoAtual();
+    if (!proc || this.exportandoIcs()) return;
+
+    this.exportandoIcs.set(true);
+    this.erro.set(null);
+
+    this.processoService
+      .baixarPrazoIcsBlob(proc.numeroCnjFormatado, {
+        diasUteis: 15,
+        tribunal: proc.tribunal,
+        classe: proc.classe,
+        orgaoJulgador: proc.orgaoJulgador,
+        prazoEmDobro: this.prazoEmDobroAtivo()
+      })
+      .subscribe({
+        next: blob => {
+          const objectUrl = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          const safeCnj = proc.numeroCnjFormatado.replace(/[^0-9.-]/g, '');
+          link.href = objectUrl;
+          link.download = `prazo-${safeCnj || 'processo'}.ics`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+          this.exportandoIcs.set(false);
+        },
+        error: () => {
+          this.erro.set('Não foi possível gerar o evento .ics agora.');
+          this.exportandoIcs.set(false);
         }
       });
   }

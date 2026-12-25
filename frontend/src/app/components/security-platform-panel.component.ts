@@ -47,6 +47,14 @@ interface ResultadoBackupSqlite {
   executadoEmUtc: string;
 }
 
+interface RegraAlertaDjen {
+  id: string;
+  palavraChave: string;
+  tribunalFiltro?: string | null;
+  prioridade: string;
+  ativa: boolean;
+}
+
 @Component({
   selector: 'app-security-platform-panel',
   standalone: true,
@@ -188,6 +196,28 @@ interface ResultadoBackupSqlite {
         </div>
 
         <div class="sec-section">
+          <h3>Regras de Alerta DJEN (Palavras-chave)</h3>
+          <form class="grid-form" (ngSubmit)="criarRegraAlerta()">
+            <input type="text" [(ngModel)]="novaRegraPalavra" name="regraPalavra" placeholder="Ex.: liminar, bloqueio, penhora..." required />
+            <input type="text" [(ngModel)]="novaRegraTribunal" name="regraTrib" placeholder="Tribunal (opcional, ex.: TJSP)" />
+            <button type="submit" class="btn-solid">Adicionar Regra</button>
+          </form>
+          <div class="list-rows">
+            @for (r of regrasAlerta(); track r.id) {
+              <div class="row-item">
+                <div>
+                  <strong>{{ r.palavraChave }}</strong>
+                  <small>{{ r.tribunalFiltro || 'Todos os tribunais' }} · Prioridade {{ r.prioridade }}</small>
+                </div>
+                <button class="btn-del" (click)="removerRegraAlerta(r.id)">Remover</button>
+              </div>
+            } @empty {
+              <p class="muted">Nenhuma regra de alerta DJEN configurada.</p>
+            }
+          </div>
+        </div>
+
+        <div class="sec-section">
           <h3>Feed de Atividades (Append-Only)</h3>
           <div class="list-rows">
             @for (ev of atividades(); track ev.id) {
@@ -255,8 +285,11 @@ export class SecurityPlatformPanelComponent implements OnInit, OnChanges {
   readonly apiKeys = signal<ApiKeyMeta[]>([]);
   readonly statusLinks = signal<StatusLinkMeta[]>([]);
   readonly atividades = signal<EventoAtividadeWorkspace[]>([]);
+  readonly regrasAlerta = signal<RegraAlertaDjen[]>([]);
   readonly ultimoBackup = signal<ResultadoBackupSqlite | null>(null);
   readonly gerandoBackup = signal(false);
+  novaRegraPalavra = '';
+  novaRegraTribunal = '';
   readonly chaveRecemCriada = signal<string | null>(null);
   readonly ultimoLinkUrl = signal<string | null>(null);
   readonly ultimoLinkMsg = signal<string | null>(null);
@@ -301,6 +334,33 @@ export class SecurityPlatformPanelComponent implements OnInit, OnChanges {
     this.http.get<EventoAtividadeWorkspace[]>(`${this.baseUrl}/governanca/atividades?limite=25`, this.headers()).subscribe({
       next: data => this.atividades.set(data),
       error: () => undefined
+    });
+    this.http.get<RegraAlertaDjen[]>(`${this.baseUrl}/alertas-djen`, this.headers()).subscribe({
+      next: data => this.regrasAlerta.set(data),
+      error: () => undefined
+    });
+  }
+
+  criarRegraAlerta(): void {
+    if (!this.novaRegraPalavra.trim()) return;
+    this.http.post<RegraAlertaDjen>(
+      `${this.baseUrl}/alertas-djen`,
+      { palavraChave: this.novaRegraPalavra.trim(), tribunalFiltro: this.novaRegraTribunal.trim() || null },
+      this.headers()
+    ).subscribe({
+      next: () => {
+        this.novaRegraPalavra = '';
+        this.novaRegraTribunal = '';
+        this.carregarTudo();
+      },
+      error: () => this.erro.set('Não foi possível criar a regra de alerta.')
+    });
+  }
+
+  removerRegraAlerta(id: string): void {
+    this.http.delete(`${this.baseUrl}/alertas-djen/${encodeURIComponent(id)}`, this.headers()).subscribe({
+      next: () => this.carregarTudo(),
+      error: () => this.erro.set('Erro ao remover regra de alerta.')
     });
   }
 
