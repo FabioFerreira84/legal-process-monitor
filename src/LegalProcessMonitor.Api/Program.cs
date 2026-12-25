@@ -161,6 +161,16 @@ builder.Services.AddHttpClient<IJurisprudenciaConnector, DjenJurisprudenciaConne
     maxRetries: 2,
     logger: sp.GetService<ILogger<ResilientOutboundHandler>>()));
 
+builder.Services.AddHttpClient<StjJurisprudenciaConnector>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(15);
+    client.DefaultRequestHeaders.Add("Accept", "application/json");
+}).AddHttpMessageHandler(sp => new ResilientOutboundHandler(
+    maxConcurrency: 3,
+    maxRetries: 2,
+    logger: sp.GetService<ILogger<ResilientOutboundHandler>>()));
+builder.Services.AddTransient<IJurisprudenciaConnector>(sp => sp.GetRequiredService<StjJurisprudenciaConnector>());
+
 // Persistência Relacional Multi-Tenant em SQLite (Modo WAL)
 var sqlitePath = builder.Configuration["Sqlite:DatabasePath"]
     ?? Path.Combine(AppContext.BaseDirectory, "data", "legalmonitor.db");
