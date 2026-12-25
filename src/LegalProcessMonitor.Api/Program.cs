@@ -280,8 +280,10 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 
-// #17 Flag explícita para exigir JWT em rotas /api/* em produção (executada após UseAuthentication)
-if (builder.Configuration.GetValue<bool>("Auth:EnforceOnLegacyRoutes"))
+// #17 Fail-closed em produção: exige JWT em rotas /api/* se a flag não for explicitamente desativada
+var enforceAuthOnLegacy = builder.Configuration.GetValue<bool?>("Auth:EnforceOnLegacyRoutes")
+    ?? app.Environment.IsProduction();
+if (enforceAuthOnLegacy)
 {
     app.Use(async (ctx, next) =>
     {

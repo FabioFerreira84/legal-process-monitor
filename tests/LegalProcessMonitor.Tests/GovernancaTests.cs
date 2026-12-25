@@ -1,7 +1,9 @@
 using System;
 using System.IO;
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
 using System.Threading.Tasks;
 using FluentAssertions;
 using LegalProcessMonitor.Domain.Entities;
@@ -36,9 +38,23 @@ public class GovernancaTests : IClassFixture<WebApplicationFactory<Program>>
     }
 
     [Fact]
-    public async Task BackupSqlite_DeveGerarArquivoEChecksumSha256()
+    public async Task BackupSqlite_ComoAdminAutenticado_DeveGerarArquivoEChecksumSha256()
     {
         var client = _factory.CreateClient();
+        var email = $"admin-{Guid.NewGuid():N}@lexferreira.test";
+        var reg = await client.PostAsJsonAsync("/api/auth/register", new
+        {
+            email,
+            nome = "Admin Teste",
+            senha = "Password123!",
+            tenantId = "tenant-gov-teste",
+            role = "Admin"
+        });
+        reg.StatusCode.Should().Be(HttpStatusCode.OK);
+        using var doc = JsonDocument.Parse(await reg.Content.ReadAsStringAsync());
+        var token = doc.RootElement.GetProperty("token").GetString();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
         var resp = await client.PostAsync("/api/governanca/backup-sqlite", null);
         resp.StatusCode.Should().Be(HttpStatusCode.OK);
 
