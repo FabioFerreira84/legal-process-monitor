@@ -2,6 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
+import { API_BASE_URL } from '../tokens/api-base-url.token';
 
 interface StatusPublico {
   numeroProcesso: string;
@@ -68,10 +69,7 @@ interface StatusPublico {
 export class PublicStatusPageComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly http = inject(HttpClient);
-  private readonly baseUrl =
-    typeof window !== 'undefined' && window.location.hostname === 'localhost'
-      ? 'http://localhost:5000/api'
-      : 'https://legal-process-monitor-api.onrender.com/api';
+  private readonly baseUrl = inject(API_BASE_URL);
 
   readonly carregando = signal(true);
   readonly erro = signal<string | null>(null);

@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
+import { API_BASE_URL } from '../tokens/api-base-url.token';
 
 interface JulgadoOficial {
   id: string;
@@ -119,10 +120,7 @@ interface ResultadoBuscaJurisprudencia {
 })
 export class JurisprudenciaPanelComponent {
   private readonly http = inject(HttpClient);
-  private readonly baseUrl =
-    typeof window !== 'undefined' && window.location.hostname === 'localhost'
-      ? 'http://localhost:5000/api'
-      : 'https://legal-process-monitor-api.onrender.com/api';
+  private readonly baseUrl = inject(API_BASE_URL);
 
   termo = '';
   fonte: 'DJEN' | 'STJ' = 'STJ';
