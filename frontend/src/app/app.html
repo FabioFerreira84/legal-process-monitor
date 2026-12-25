@@ -1348,20 +1348,22 @@
             <div class="legal-card-ai">
               <div class="card-ai-header">
                 <div class="ai-badge-title">
-                  <span class="icon">🎯</span>
                   <div>
-                    <h4>Motor de Enquadramento Tático • Qual Tese Usar Agora em {{ proc.numeroCnjFormatado }}</h4>
+                    <h4>Correspondência de Teses • {{ proc.numeroCnjFormatado }}</h4>
                     <span class="subtitle">
-                      Cruzamento determinístico entre o último andamento ("{{ proc.movimentacoes[0]?.titulo }}"), Classe ({{ proc.classe }}), Assunto ({{ proc.assunto }}) e o Banco de Teses de {{ nomeEscritorioAtivo() }}
+                      Cruzamento heurístico por palavras-chave entre andamento ("{{ proc.movimentacoes[0]?.titulo }}"), Classe ({{ proc.classe }}), Assunto ({{ proc.assunto }}) e o acervo de {{ nomeEscritorioAtivo() }}.
+                      @if (tenantIdAtivo() === 'escritorio-ferreira') {
+                        <strong style="color: #c9a24b;"> (Contém registros iniciais de demonstração)</strong>
+                      }
                     </span>
                   </div>
                 </div>
                 <button
                   type="button"
                   (click)="formNovaTeseAberto.set(!formNovaTeseAberto())"
-                  style="padding: 8px 14px; border-radius: 8px; background: #7c3aed; border: none; color: #fff; font-size: 0.82rem; font-weight: 700; cursor: pointer;"
+                  style="padding: 8px 14px; border-radius: 8px; background: #2563eb; border: 1px solid rgba(255,255,255,0.14); color: #fff; font-size: 0.82rem; font-weight: 600; cursor: pointer; white-space: nowrap;"
                 >
-                  {{ formNovaTeseAberto() ? '✕ Fechar Formulário' : '+ Cadastrar Nova Tese no Acervo' }}
+                  {{ formNovaTeseAberto() ? 'Fechar Formulário' : '+ Nova Tese' }}
                 </button>
               </div>
 
@@ -1446,22 +1448,20 @@
                       <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px; margin-bottom: 8px;">
                         <div>
                           <span
-                            style="display: inline-block; padding: 3px 9px; border-radius: 99px; font-size: 0.73rem; font-weight: 700; margin-right: 8px;"
-                            [style.background]="rec.scoreAderencia >= 75 ? 'rgba(16, 185, 129, 0.2)' : 'rgba(59, 130, 246, 0.2)'"
-                            [style.color]="rec.scoreAderencia >= 75 ? '#6ee7b7' : '#93c5fd'"
+                            style="display: inline-block; padding: 3px 9px; border-radius: 6px; font-size: 0.72rem; font-weight: 600; margin-right: 8px; font-family: 'JetBrains Mono', monospace; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #e2e8f0;"
                           >
-                            {{ rec.scoreAderencia }}% Aderência • {{ rec.nivelAderencia }}
+                            Score {{ rec.scoreAderencia }} (palavras-chave) • {{ rec.nivelAderencia }}
                           </span>
-                          <span style="font-size: 0.76rem; color: #c4b5fd; font-weight: 600;">{{ rec.tese.areaDireito }}</span>
+                          <span style="font-size: 0.75rem; color: #94a3b8; font-weight: 500;">{{ rec.tese.areaDireito }}</span>
                           @if (rec.jaUtilizadaNesteProcesso) {
-                            <span style="margin-left: 8px; padding: 2px 8px; border-radius: 6px; background: rgba(245, 158, 11, 0.2); color: #fcd34d; font-size: 0.72rem; font-weight: 700;">
-                              ★ Já Utilizada Nestes Autos
+                            <span style="margin-left: 8px; padding: 2px 8px; border-radius: 6px; background: rgba(201, 162, 75, 0.12); border: 1px solid rgba(201, 162, 75, 0.3); color: #c9a24b; font-size: 0.71rem; font-weight: 600;">
+                              Aplicada neste processo
                             </span>
                           }
                         </div>
                         <div style="display: flex; align-items: center; gap: 8px;">
-                          <span style="font-size: 0.75rem; color: #94a3b8;">
-                            Utilizada <strong>{{ rec.tese.totalUsos }}x</strong> pelo escritório
+                          <span style="font-size: 0.74rem; color: #94a3b8;">
+                            {{ rec.tese.totalUsos }} registro(s) no acervo
                             @if (rec.tese.ultimoProcessoAplicado) {
                               • Último: {{ rec.tese.ultimoProcessoAplicado }}
                             }
@@ -1475,46 +1475,46 @@
                         </div>
                       </div>
 
-                      <h5 style="color: #f8fafc; font-size: 1rem; margin: 4px 0 8px;">{{ rec.tese.titulo }}</h5>
+                      <h5 style="color: #f1f5f9; font-size: 0.98rem; margin: 4px 0 8px;">{{ rec.tese.titulo }}</h5>
 
-                      <div style="padding: 10px 12px; border-radius: 8px; background: rgba(30, 41, 59, 0.7); border-left: 3px solid #8b5cf6; font-size: 0.81rem; color: #e2e8f0; margin-bottom: 10px;">
-                        <strong>🧠 Por que usar esta tese agora:</strong> {{ rec.motivoEnquadramento }}
+                      <div style="padding: 10px 12px; border-radius: 8px; background: #0c0f16; border-left: 2px solid #c9a24b; font-size: 0.8rem; color: #cbd5e1; margin-bottom: 10px;">
+                        <strong style="color: #f1f5f9;">Critério de correspondência:</strong> {{ rec.motivoEnquadramento }}
                       </div>
 
                       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; font-size: 0.8rem; color: #cbd5e1; margin-bottom: 10px;">
                         <div>
-                          <strong style="color: #93c5fd;">📜 Fundamentação Legal:</strong><br>
+                          <strong style="color: #e2e8f0;">Fundamentação Legal:</strong><br>
                           {{ rec.tese.fundamentacaoLegal }}
                         </div>
                         <div>
-                          <strong style="color: #fcd34d;">🏛️ Precedente-Chave / Súmula:</strong><br>
+                          <strong style="color: #c9a24b;">Precedente / Súmula de referência:</strong><br>
                           {{ rec.tese.precedenteChave }}
                         </div>
                       </div>
 
-                      <div style="padding: 10px 12px; border-radius: 8px; background: #0f172a; border: 1px solid rgba(255,255,255,0.08); font-size: 0.8rem; color: #cbd5e1; white-space: pre-line; margin-bottom: 12px;">{{ rec.tese.modeloArgumentacao }}</div>
+                      <div style="padding: 10px 12px; border-radius: 8px; background: #090b10; border: 1px solid rgba(255,255,255,0.07); font-size: 0.8rem; color: #cbd5e1; white-space: pre-line; margin-bottom: 12px;">{{ rec.tese.modeloArgumentacao }}</div>
 
                       <div style="display: flex; flex-wrap: wrap; gap: 8px;">
                         <button
                           type="button"
                           (click)="aplicarTeseNoProcessoAtual(rec.tese, true)"
-                          style="padding: 7px 14px; border-radius: 8px; background: rgba(16, 185, 129, 0.22); border: 1px solid rgba(16, 185, 129, 0.5); color: #6ee7b7; font-size: 0.8rem; font-weight: 700; cursor: pointer;"
+                          style="padding: 7px 14px; border-radius: 8px; background: #2563eb; border: 1px solid rgba(255,255,255,0.14); color: #fff; font-size: 0.78rem; font-weight: 600; cursor: pointer;"
                         >
-                          ⚡ Aplicar Tese neste Processo + Criar Tarefa no Kanban
+                          Aplicar Tese + Criar Tarefa
                         </button>
                         <button
                           type="button"
                           (click)="gerarMinutaDeTese(rec.tese)"
-                          style="padding: 7px 14px; border-radius: 8px; background: rgba(139, 92, 246, 0.26); border: 1px solid rgba(139, 92, 246, 0.6); color: #ddd6fe; font-size: 0.8rem; font-weight: 700; cursor: pointer;"
+                          style="padding: 7px 14px; border-radius: 8px; background: #141924; border: 1px solid rgba(255,255,255,0.12); color: #e2e8f0; font-size: 0.78rem; font-weight: 600; cursor: pointer;"
                         >
-                          📄 Gerar Peça / Minuta Pronta (.DOC Word)
+                          Gerar Minuta (.DOC)
                         </button>
                         <button
                           type="button"
                           (click)="copiarModeloArgumentacaoTese(rec.tese)"
-                          style="padding: 7px 14px; border-radius: 8px; background: rgba(59, 130, 246, 0.18); border: 1px solid rgba(59, 130, 246, 0.4); color: #93c5fd; font-size: 0.8rem; font-weight: 600; cursor: pointer;"
+                          style="padding: 7px 14px; border-radius: 8px; background: #141924; border: 1px solid rgba(255,255,255,0.12); color: #cbd5e1; font-size: 0.78rem; font-weight: 500; cursor: pointer;"
                         >
-                          {{ teseCopiadaId() === rec.tese.id ? '✓ Argumentação Copiada!' : '📋 Copiar Esqueleto Fundamentado' }}
+                          {{ teseCopiadaId() === rec.tese.id ? 'Argumentação copiada' : 'Copiar Esqueleto' }}
                         </button>
                       </div>
                     </div>
