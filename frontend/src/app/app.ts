@@ -10,6 +10,7 @@ import { SecurityPlatformPanelComponent } from './components/security-platform-p
 import { DossieTagsBarComponent } from './components/dossie-tags-bar.component';
 import { ProdutividadePanelComponent } from './components/produtividade-panel.component';
 import { WatchlistDrawerComponent } from './components/watchlist-drawer.component';
+import { RadarDjenDrawerComponent } from './components/radar-djen-drawer.component';
 import { JurisprudenciaPanelComponent } from './components/jurisprudencia-panel.component';
 import { JurimetriaTpuPanelComponent } from './components/jurimetria-tpu-panel.component';
 import {
@@ -60,7 +61,7 @@ export interface CnjDecodificado {
 @Component({
   selector: 'app-workspace',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, GestaoPanelComponent, SecurityPlatformPanelComponent, JurisprudenciaPanelComponent, JurimetriaTpuPanelComponent, DossieTagsBarComponent, ProdutividadePanelComponent, WatchlistDrawerComponent],
+  imports: [CommonModule, FormsModule, RouterLink, GestaoPanelComponent, SecurityPlatformPanelComponent, JurisprudenciaPanelComponent, JurimetriaTpuPanelComponent, DossieTagsBarComponent, ProdutividadePanelComponent, WatchlistDrawerComponent, RadarDjenDrawerComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss'
 })

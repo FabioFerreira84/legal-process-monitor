@@ -2047,87 +2047,19 @@
     />
   }
 
-  <!-- DRAWER DO RADAR DIÁRIO PROATIVO DJEN POR OAB -->
+  <!-- DRAWER DO RADAR DIÁRIO PROATIVO DJEN POR OAB (extraído para RadarDjenDrawerComponent) -->
   @if (radarDjenPainelAberto()) {
-    <div class="watchlist-backdrop animate-fade-in" (click)="radarDjenPainelAberto.set(false)">
-      <div class="watchlist-drawer animate-slide-left" (click)="$event.stopPropagation()" style="max-width: 480px; width: 100%;">
-        <div class="drawer-header">
-          <div class="drawer-title-group">
-            <span class="icon">📡</span>
-            <div>
-              <h4>Radar Proativo DJEN • {{ nomeEscritorioAtivo() }}</h4>
-              <span class="sub">Intimações por OAB ({{ novoTenantOabInput() }}) • ComunicaAPI CNJ</span>
-            </div>
-          </div>
-          <button class="close-drawer-btn" (click)="radarDjenPainelAberto.set(false)" type="button">✕</button>
-        </div>
-
-        <div class="drawer-body">
-          <div style="margin-bottom: 14px; display: flex; gap: 8px;">
-            <button
-              type="button"
-              (click)="sincronizarRadarDjenAgora()"
-              [disabled]="sincronizandoRadarDjen()"
-              style="flex: 1; padding: 9px 12px; border-radius: 8px; background: #059669; border: none; color: #fff; font-weight: 700; font-size: 0.82rem; cursor: pointer;"
-            >
-              {{ sincronizandoRadarDjen() ? '⏳ Varrendo DJEN/CNJ e disparando alertas...' : '🔄 Varrer DJEN Agora & Disparar Alertas' }}
-            </button>
-            <button
-              type="button"
-              (click)="radarDjenPainelAberto.set(false); modalWorkspaceAberto.set(true)"
-              style="padding: 9px 12px; border-radius: 8px; background: rgba(99, 102, 241, 0.2); border: 1px solid rgba(99, 102, 241, 0.45); color: #c7d2fe; font-size: 0.8rem; cursor: pointer;"
-            >
-              ⚙️ Configurar Webhook
-            </button>
-          </div>
-
-          @if (ultimoDiagnosticoRadar()) {
-            <div style="margin-bottom: 12px; padding: 10px; border-radius: 8px; background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.35); color: #a7f3d0; font-size: 0.78rem;">
-              {{ ultimoDiagnosticoRadar() }}
-            </div>
-          }
-
-          @if (itensRadar().length === 0) {
-            <div class="empty-watchlist">
-              <span class="empty-icon">📡</span>
-              <p>Nenhuma publicação do DJEN armazenada para este escritório.</p>
-              <small>Clique em <strong>Varrer DJEN Agora</strong> para buscar as comunicações da OAB {{ novoTenantOabInput() }}.</small>
-            </div>
-          } @else {
-            <div class="watchlist-items-list">
-              @for (item of itensRadar(); track item.id) {
-                <div class="watchlist-item-card" style="cursor: default;">
-                  <div class="item-top">
-                    <span class="badge-tribunal">{{ item.tribunal }} • OAB {{ item.oabOrigem }}</span>
-                    <span class="item-time">DJEN {{ item.dataDisponibilizacao | date:'dd/MM/yyyy' }}</span>
-                  </div>
-                  <strong class="item-cnj">{{ item.numeroProcesso }}</strong>
-                  <span class="item-classe" style="color: #fcd34d; font-weight: 600;">{{ item.tipoComunicacao }}</span>
-                  <p style="font-size: 0.78rem; color: #cbd5e1; margin: 6px 0;">{{ item.teorResumo }}</p>
-                  <div style="display: flex; gap: 8px; margin-top: 8px;">
-                    <button
-                      type="button"
-                      (click)="converterItemRadarEmTarefa(item)"
-                      style="flex: 1; padding: 6px 10px; border-radius: 6px; background: rgba(139, 92, 246, 0.25); border: 1px solid rgba(139, 92, 246, 0.5); color: #ddd6fe; font-size: 0.76rem; font-weight: 600; cursor: pointer;"
-                    >
-                      {{ item.convertidaEmTarefa ? '✓ Já no Kanban (Recriar)' : '📋 Converter em Prazo no Kanban' }}
-                    </button>
-                    <a
-                      [href]="item.linkInteiroTeor"
-                      target="_blank"
-                      rel="noopener"
-                      style="padding: 6px 10px; border-radius: 6px; background: rgba(59, 130, 246, 0.18); border: 1px solid rgba(59, 130, 246, 0.4); color: #93c5fd; font-size: 0.76rem; text-decoration: none;"
-                    >
-                      Certidão ↗
-                    </a>
-                  </div>
-                </div>
-              }
-            </div>
-          }
-        </div>
-      </div>
-    </div>
+    <app-radar-djen-drawer
+      [nomeEscritorio]="nomeEscritorioAtivo()"
+      [oabMonitorada]="novoTenantOabInput()"
+      [itens]="itensRadar()"
+      [sincronizando]="sincronizandoRadarDjen()"
+      [diagnostico]="ultimoDiagnosticoRadar()"
+      (fechar)="radarDjenPainelAberto.set(false)"
+      (sincronizar)="sincronizarRadarDjenAgora()"
+      (configurarWebhook)="radarDjenPainelAberto.set(false); modalWorkspaceAberto.set(true)"
+      (converterEmTarefa)="converterItemRadarEmTarefa($event)"
+    />
   }
 
   <!-- MODAL DE GESTÃO MULTI-TENANT SaaS (ISOLAMENTO DE ESCRITÓRIO + WEBHOOK / TELEGRAM) -->
