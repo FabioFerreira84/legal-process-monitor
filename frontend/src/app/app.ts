@@ -1,7 +1,9 @@
 import { Component, signal, computed, inject, OnInit, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { ProcessoService } from './services/processo.service';
+import { AuthService } from './services/auth.service';
 import { LegalOpsRealtimeService } from './services/legalops-realtime.service';
 import { GestaoPanelComponent } from './components/gestao-panel.component';
 import {
@@ -50,14 +52,15 @@ export interface CnjDecodificado {
 }
 
 @Component({
-  selector: 'app-root',
+  selector: 'app-workspace',
   standalone: true,
-  imports: [CommonModule, FormsModule, GestaoPanelComponent],
+  imports: [CommonModule, FormsModule, RouterLink, GestaoPanelComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss'
 })
 export class App implements OnInit {
   private readonly processoService = inject(ProcessoService);
+  readonly auth = inject(AuthService);
   readonly realtime = inject(LegalOpsRealtimeService);
   sidebarColapsada = signal(false);
   menuMobileAberto = signal(false);

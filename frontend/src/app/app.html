@@ -92,6 +92,21 @@
     </nav>
 
     <div class="sidebar-footer">
+      @if (auth.autenticado()) {
+        <button class="sidebar-auth-btn" (click)="auth.logout()" title="Encerrar sessão JWT">
+          <span>🔒</span>
+          @if (!sidebarColapsada()) {
+            <span>{{ auth.usuario()?.nome || 'Sair' }} (Sair)</span>
+          }
+        </button>
+      } @else {
+        <a routerLink="/login" class="sidebar-auth-btn" title="Entrar ou criar conta JWT">
+          <span>🔑</span>
+          @if (!sidebarColapsada()) {
+            <span>Entrar / Conta</span>
+          }
+        </a>
+      }
       <div class="realtime-pill" [class.live]="realtime.conectado()" title="Canal SignalR Multi-Tenant (/hubs/legalops)">
         <span class="rt-dot"></span>
         @if (!sidebarColapsada()) {
