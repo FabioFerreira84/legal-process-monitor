@@ -42,50 +42,70 @@
       }
     </button>
 
-    <nav class="sidebar-nav">
-      <button [class.active]="abaAtiva() === 'capa' && !radarDjenPainelAberto() && !watchlistPainelAberto()" (click)="abaAtiva.set('capa'); radarDjenPainelAberto.set(false); watchlistPainelAberto.set(false); fecharMenuMobile()">
-        <svg class="nav-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-        @if (!sidebarColapsada()) { <span>Dossiê</span> }
-      </button>
-
-      <button [class.active]="radarDjenPainelAberto() || watchlistPainelAberto()" (click)="abrirInbox()">
-        <svg class="nav-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
-        @if (!sidebarColapsada()) {
-          <span>Inbox</span>
-          @if ((itensRadar().length + watchlist().length) > 0) {
-            <span class="sb-badge">{{ itensRadar().length + watchlist().length }}</span>
+    <nav class="sidebar-nav" [class.is-customizing]="personalizandoMenu()">
+      @for (itemId of itensMenuVisiveis(); track itemId) {
+        <button
+          [class.active]="itemMenuAtivo(itemId)"
+          [class.is-hidden-item]="itemMenuOculto(itemId)"
+          [class.is-dragging]="menuArrastando() === itemId"
+          [attr.draggable]="personalizandoMenu() ? 'true' : null"
+          (dragstart)="iniciarDragMenu(itemId)"
+          (dragover)="$event.preventDefault()"
+          (drop)="soltarItemMenu(itemId, $event)"
+          (dragend)="menuArrastando.set(null)"
+          (click)="selecionarItemMenu(itemId)"
+        >
+          @switch (itemId) {
+            @case ('dossie') {
+              <svg class="nav-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            }
+            @case ('inbox') {
+              <svg class="nav-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+            }
+            @case ('prazos') {
+              <svg class="nav-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="6" height="18" rx="1"/><rect x="11" y="3" width="6" height="12" rx="1"/></svg>
+            }
+            @case ('contatos') {
+              <svg class="nav-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            }
+            @case ('financeiro') {
+              <svg class="nav-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            }
+            @case ('base') {
+              <svg class="nav-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M5 7h14"/><path d="M5 7l-3 7h6l-3-7z"/><path d="M19 7l-3 7h6l-3-7z"/><path d="M8 21h8"/></svg>
+            }
           }
-        }
-      </button>
-
-      <button [class.active]="abaAtiva() === 'kanban'" (click)="abaAtiva.set('kanban'); radarDjenPainelAberto.set(false); watchlistPainelAberto.set(false); fecharMenuMobile()">
-        <svg class="nav-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="6" height="18" rx="1"/><rect x="11" y="3" width="6" height="12" rx="1"/></svg>
-        @if (!sidebarColapsada()) {
-          <span>Prazos</span>
-          @if (tarefasKanban().length > 0) { <span class="sb-badge">{{ tarefasKanban().length }}</span> }
-        }
-      </button>
-
-      <button [class.active]="abaAtiva() === 'contatos'" (click)="abaAtiva.set('contatos'); radarDjenPainelAberto.set(false); watchlistPainelAberto.set(false); fecharMenuMobile()">
-        <svg class="nav-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-        @if (!sidebarColapsada()) { <span>Contatos</span> }
-      </button>
-
-      <button [class.active]="abaAtiva() === 'financeiro'" (click)="abaAtiva.set('financeiro'); radarDjenPainelAberto.set(false); watchlistPainelAberto.set(false); fecharMenuMobile()">
-        <svg class="nav-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-        @if (!sidebarColapsada()) { <span>Financeiro</span> }
-      </button>
-
-      <button [class.active]="abaAtiva() === 'teses'" (click)="abaAtiva.set('teses'); radarDjenPainelAberto.set(false); watchlistPainelAberto.set(false); fecharMenuMobile()">
-        <svg class="nav-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M5 7h14"/><path d="M5 7l-3 7h6l-3-7z"/><path d="M19 7l-3 7h6l-3-7z"/><path d="M8 21h8"/></svg>
-        @if (!sidebarColapsada()) {
-          <span>Base & IA</span>
-          @if (tesesJuridicas().length > 0) { <span class="sb-badge">{{ tesesJuridicas().length }}</span> }
-        }
-      </button>
+          @if (!sidebarColapsada()) {
+            <span>{{ rotuloMenu(itemId) }}</span>
+            @if (personalizandoMenu()) {
+              @if (itemId !== 'dossie') {
+                <span class="sidebar-vis-toggle" (click)="alternarVisibilidadeMenu(itemId, $event)" [title]="itemMenuOculto(itemId) ? 'Mostrar item' : 'Ocultar item'">
+                  {{ itemMenuOculto(itemId) ? 'Oculto' : 'Visível' }}
+                </span>
+              } @else {
+                <span class="sidebar-drag-hint">⋮⋮</span>
+              }
+            } @else if (badgeMenu(itemId) > 0) {
+              <span class="sb-badge">{{ badgeMenu(itemId) }}</span>
+            }
+          }
+        </button>
+      }
+      @if (!sidebarColapsada() && personalizandoMenu()) {
+        <div class="sidebar-customize-bar">
+          <small>Arraste os itens para reordenar</small>
+          <button type="button" class="sidebar-reset-btn" (click)="restaurarMenuPadrao()">Restaurar</button>
+        </div>
+      }
     </nav>
 
     <div class="sidebar-footer">
+      @if (!sidebarColapsada()) {
+        <button class="sidebar-auth-btn" [class.active]="personalizandoMenu()" (click)="personalizandoMenu.set(!personalizandoMenu())" title="Reordenar e ocultar itens do menu">
+          <svg class="nav-svg" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/></svg>
+          <span>{{ personalizandoMenu() ? 'Concluir menu' : 'Personalizar menu' }}</span>
+        </button>
+      }
       <button class="sidebar-auth-btn" [class.active]="abaAtiva() === 'seguranca'" (click)="abaAtiva.set('seguranca'); radarDjenPainelAberto.set(false); watchlistPainelAberto.set(false); fecharMenuMobile()" title="API Keys e Status Links">
         <svg class="nav-svg" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
         @if (!sidebarColapsada()) {
@@ -479,13 +499,18 @@
         @if (alertaRiscoForense(); as risco) {
           <div class="risk-forensic-banner animate-fade-in" [class]="risco.nivel">
             <div class="risk-badge-col">
-              <span class="risk-icon">
-                @if (risco.nivel === 'critico') { 🚨 }
-                @else if (risco.nivel === 'atencao') { ⚠️ }
-                @else if (risco.nivel === 'favoravel') { 🛡️ }
-                @else { ℹ️ }
+              <span class="risk-icon" aria-hidden="true">
+                @if (risco.nivel === 'critico') {
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                } @else if (risco.nivel === 'atencao') {
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                } @else if (risco.nivel === 'favoravel') {
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                } @else {
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                }
               </span>
-              <span class="risk-tag">{{ risco.nivel.toUpperCase() }}</span>
+              <span class="risk-tag">{{ rotuloNivelRisco(risco.nivel) }}</span>
             </div>
             <div class="risk-content-col">
               <div class="risk-header-row">
