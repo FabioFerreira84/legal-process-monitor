@@ -216,6 +216,12 @@ builder.Services.AddSingleton<IAtividadeWorkspaceRepository>(_ =>
     new SqliteAtividadeWorkspaceRepository(sqliteConnString));
 builder.Services.AddSingleton<IProdutividadeRepository>(_ =>
     new SqliteProdutividadeRepository(sqliteConnString));
+builder.Services.AddSingleton<SqliteAlertasESessaoRepositories>(_ =>
+    new SqliteAlertasESessaoRepositories(sqliteConnString));
+builder.Services.AddSingleton<IRegraAlertaDjenRepository>(sp =>
+    sp.GetRequiredService<SqliteAlertasESessaoRepositories>());
+builder.Services.AddSingleton<IRefreshTokenRepository>(sp =>
+    sp.GetRequiredService<SqliteAlertasESessaoRepositories>());
 
 // Configuração de Persistência de Processos (MongoDB com Fallback Relacional Durável em SQLite)
 var activeStorageMode = "SQLite-WAL";
@@ -273,6 +279,32 @@ app.UseCors("AllowAngularDev");
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
+
+// #17 Flag explícita para exigir JWT em rotas /api/* em produção (executada após UseAuthentication)
+if (builder.Configuration.GetValue<bool>("Auth:EnforceOnLegacyRoutes"))
+{
+    app.Use(async (ctx, next) =>
+    {
+        var path = ctx.Request.Path.Value ?? string.Empty;
+        var isPublic = !path.StartsWith("/api/", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/api/auth/", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/api/status-links/publico/", StringComparison.OrdinalIgnoreCase)
+            || path.Equals("/api/health", StringComparison.OrdinalIgnoreCase);
+
+        if (!isPublic && ctx.User?.Identity?.IsAuthenticated != true)
+        {
+            ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            await ctx.Response.WriteAsJsonAsync(new
+            {
+                status = 401,
+                title = "Autenticação obrigatória.",
+                detail = "Auth:EnforceOnLegacyRoutes está ativo neste ambiente."
+            });
+            return;
+        }
+        await next();
+    });
+}
 
 // Endpoints de Healthcheck (liveness/readiness Kubernetes + /healthz compatível)
 app.MapHealthChecks("/health/live");
