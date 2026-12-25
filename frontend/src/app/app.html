@@ -124,12 +124,8 @@
       <button class="mobile-menu-btn" (click)="menuMobileAberto.set(!menuMobileAberto())" aria-label="Abrir menu">
         ☰
       </button>
-      <div class="brand-text">
-        <div class="brand-title-row">
-          <h1 class="brand-title">LexFerreira <span class="brand-highlight">LegalOps</span></h1>
-          <span class="version-tag">v3.0</span>
-        </div>
-        <p class="brand-subtitle">Auditoria Judicial Forense & Inteligência Oficial CNJ</p>
+      <div class="header-page-heading">
+        <span class="header-page-title">{{ tituloPaginaAtiva() }}</span>
       </div>
     </div>
 
@@ -184,36 +180,28 @@
         />
       </section>
     }
-    <section class="search-hero">
-      <div class="search-badge">
-        <span class="sparkle">✦</span>
-        <span>Inteligência Forense & Auditoria Processual Oficial</span>
-      </div>
-
-      <h2 class="hero-title">Auditoria Forense de Processos</h2>
-      <p class="hero-description">
-        Varredura unificada no <strong>DJEN Oficial</strong>, sincronização instantânea do <strong>DataJud</strong> e auditoria completa de carteiras da advocacia fluminense e paulista (TJRJ, TJSP, TRF2, TRT1).
-      </p>
-
-      <!-- SEARCH MODE SELECTOR TABS -->
-      <div class="search-mode-selector">
-        <button
-          class="mode-tab"
-          [class.active]="modoBusca() === 'cnj'"
-          (click)="modoBusca.set('cnj'); pesquisaUnificadaInput.set(numeroProcessoInput())"
-          type="button"
-        >
-          <span>⚖️ Por Número CNJ</span>
-        </button>
-        <button
-          class="mode-tab"
-          [class.active]="modoBusca() === 'oab'"
-          (click)="modoBusca.set('oab'); pesquisaUnificadaInput.set(termoOabInput())"
-          type="button"
-        >
-          <span>💼 Carteira por OAB (Advogado)</span>
-          <span class="mode-badge-new">DJEN + e-SAJ</span>
-        </button>
+    <section class="search-hero compact-hero">
+      <div class="search-hero-bar">
+        <h2 class="hero-title">Consulta de Processos</h2>
+        <div class="search-mode-selector">
+          <button
+            class="mode-tab"
+            [class.active]="modoBusca() === 'cnj'"
+            (click)="modoBusca.set('cnj'); pesquisaUnificadaInput.set(numeroProcessoInput())"
+            type="button"
+          >
+            <span>Número CNJ</span>
+          </button>
+          <button
+            class="mode-tab"
+            [class.active]="modoBusca() === 'oab'"
+            (click)="modoBusca.set('oab'); pesquisaUnificadaInput.set(termoOabInput())"
+            type="button"
+          >
+            <span>Carteira OAB</span>
+            <span class="mode-badge-new">DJEN + e-SAJ</span>
+          </button>
+        </div>
       </div>
 
       <!-- OMNIBOX UNIFICADA INTELIGENTE COM AUTO-DETECÇÃO -->
@@ -221,9 +209,9 @@
         <div class="omnibox-input-container">
           <div class="omnibox-detector-tag" [class.oab]="tipoEntradaDetectada() === 'oab'">
             @if (tipoEntradaDetectada() === 'oab') {
-              <span>💼 OAB</span>
+              <span>OAB</span>
             } @else {
-              <span>⚖️ CNJ</span>
+              <span>CNJ</span>
             }
           </div>
 

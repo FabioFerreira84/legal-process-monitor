@@ -3928,3 +3928,151 @@
     padding: 0.85rem 0.75rem !important;
   }
 }
+
+// ============================================================================
+// EXECUTIVE SOBRIETY POLISH — HEADER, HERO COMPACTO, PILLS & CNJ (PR #16)
+// ============================================================================
+.header-page-title {
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: #f1f5f9;
+  letter-spacing: -0.01em;
+}
+
+.search-hero.compact-hero {
+  text-align: left !important;
+  padding: 0.5rem 0 0.85rem !important;
+  margin: 0 auto 0.5rem !important;
+  max-width: 1280px !important;
+
+  .search-hero-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .hero-title {
+    font-size: 1.15rem !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.015em !important;
+    margin: 0 !important;
+    color: #f1f5f9 !important;
+    background: none !important;
+    -webkit-text-fill-color: #f1f5f9 !important;
+  }
+
+  .search-mode-selector {
+    margin: 0 !important;
+    justify-content: flex-end !important;
+  }
+
+  .mode-tab {
+    padding: 0.4rem 0.8rem !important;
+    font-size: 0.78rem !important;
+    background: #0c0f16 !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    color: #94a3b8 !important;
+
+    &.active {
+      background: rgba(255, 255, 255, 0.08) !important;
+      border-color: rgba(201, 162, 75, 0.45) !important;
+      color: #f8fafc !important;
+      box-shadow: none !important;
+    }
+  }
+
+  .mode-badge-new {
+    background: rgba(255, 255, 255, 0.06) !important;
+    color: #94a3b8 !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  }
+
+  .omnibox-wrapper {
+    max-width: 100% !important;
+    margin: 0 !important;
+  }
+
+  .omnibox-input-container {
+    background: #0c0f16 !important;
+    border: 1px solid rgba(255, 255, 255, 0.11) !important;
+    box-shadow: none !important;
+    padding: 0.35rem 0.35rem 0.35rem 0.55rem !important;
+  }
+
+  .omnibox-detector-tag {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #c9a24b !important;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem !important;
+  }
+
+  .omnibox-action-btn {
+    background: #2563eb !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    box-shadow: none !important;
+    color: #fff !important;
+
+    &:hover:not(:disabled) {
+      background: #1d4ed8 !important;
+      transform: none !important;
+    }
+  }
+
+  .omnibox-presets-bar {
+    justify-content: flex-start !important;
+    margin-top: 0.6rem !important;
+  }
+
+  .preset-pill {
+    background: #0c0f16 !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    color: #cbd5e1 !important;
+
+    .court-tag {
+      background: rgba(255, 255, 255, 0.07) !important;
+      color: #c9a24b !important;
+    }
+
+    &:hover {
+      border-color: rgba(255, 255, 255, 0.2) !important;
+      color: #f8fafc !important;
+    }
+  }
+}
+
+.process-master-card {
+  background: #0f131c !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  box-shadow: none !important;
+
+  .cnj-text {
+    white-space: nowrap !important;
+    font-size: clamp(1rem, 1.55vw, 1.45rem) !important;
+    font-family: 'JetBrains Mono', monospace !important;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+
+  .badge-court {
+    background: rgba(201, 162, 75, 0.12) !important;
+    border: 1px solid rgba(201, 162, 75, 0.35) !important;
+    color: #c9a24b !important;
+  }
+
+  .action-btn-watch,
+  .action-btn-print {
+    background: #141924 !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    color: #e2e8f0 !important;
+    box-shadow: none !important;
+
+    &:hover {
+      background: #1b2231 !important;
+      border-color: rgba(255, 255, 255, 0.22) !important;
+    }
+  }
+}
