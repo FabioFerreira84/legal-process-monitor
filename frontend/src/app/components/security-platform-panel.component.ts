@@ -30,6 +30,23 @@ interface RespostaAssistida {
   avisoCompliance: string;
 }
 
+interface EventoAtividadeWorkspace {
+  id: string;
+  ator: string;
+  acao: string;
+  entidadeTipo: string;
+  entidadeId?: string | null;
+  detalhes?: string | null;
+  criadoEmUtc: string;
+}
+
+interface ResultadoBackupSqlite {
+  arquivo: string;
+  tamanhoBytes: number;
+  sha256: string;
+  executadoEmUtc: string;
+}
+
 @Component({
   selector: 'app-security-platform-panel',
   standalone: true,
@@ -152,6 +169,40 @@ interface RespostaAssistida {
             }
           </div>
         </div>
+        <div class="sec-section">
+          <div class="sec-row-head">
+            <h3>Backup SQLite (Consistência Online & SHA-256)</h3>
+            <button class="btn-solid" type="button" (click)="executarBackupSqlite()" [disabled]="gerandoBackup()">
+              {{ gerandoBackup() ? 'Gerando backup...' : 'Executar Backup agora' }}
+            </button>
+          </div>
+          @if (ultimoBackup(); as b) {
+            <div class="secret-banner">
+              <div>
+                <small>{{ b.arquivo }} · {{ b.tamanhoBytes }} bytes · {{ b.executadoEmUtc | date:'dd/MM/yyyy HH:mm' }}</small>
+                <code class="lex-tabular">SHA-256: {{ b.sha256 }}</code>
+              </div>
+              <button class="btn-ghost" (click)="copiar(b.sha256)">Copiar hash</button>
+            </div>
+          }
+        </div>
+
+        <div class="sec-section">
+          <h3>Feed de Atividades (Append-Only)</h3>
+          <div class="list-rows">
+            @for (ev of atividades(); track ev.id) {
+              <div class="row-item">
+                <div>
+                  <strong>{{ ev.acao }} · {{ ev.entidadeTipo }}</strong>
+                  <small>{{ ev.ator }}{{ ev.entidadeId ? ' · ' + ev.entidadeId : '' }}{{ ev.detalhes ? ' — ' + ev.detalhes : '' }}</small>
+                </div>
+                <span class="pill rev lex-tabular">{{ ev.criadoEmUtc | date:'dd/MM HH:mm' }}</span>
+              </div>
+            } @empty {
+              <p class="muted">Nenhuma atividade registrada neste workspace ainda.</p>
+            }
+          </div>
+        </div>
       }
     </div>
   `,
@@ -162,6 +213,7 @@ interface RespostaAssistida {
     .sec-sub { margin: 0.2rem 0 0; font-size: 0.8rem; color: #94a3b8; }
     .sec-section { display: flex; flex-direction: column; gap: 0.65rem; padding: 1rem; border-radius: 10px; background: #0c0f16; border: 1px solid rgba(255,255,255,0.07); }
     .sec-section h3 { margin: 0; font-size: 0.9rem; color: #e2e8f0; }
+    .sec-row-head { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
     .ask-form, .inline-form { display: flex; gap: 0.5rem; flex-wrap: wrap; }
     .grid-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.5rem; }
     input { flex: 1; min-width: 180px; padding: 0.52rem 0.7rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.12); background: #090b10; color: #f1f5f9; font-size: 0.82rem; }
@@ -202,6 +254,9 @@ export class SecurityPlatformPanelComponent implements OnInit, OnChanges {
 
   readonly apiKeys = signal<ApiKeyMeta[]>([]);
   readonly statusLinks = signal<StatusLinkMeta[]>([]);
+  readonly atividades = signal<EventoAtividadeWorkspace[]>([]);
+  readonly ultimoBackup = signal<ResultadoBackupSqlite | null>(null);
+  readonly gerandoBackup = signal(false);
   readonly chaveRecemCriada = signal<string | null>(null);
   readonly ultimoLinkUrl = signal<string | null>(null);
   readonly ultimoLinkMsg = signal<string | null>(null);
@@ -242,6 +297,27 @@ export class SecurityPlatformPanelComponent implements OnInit, OnChanges {
     this.http.get<StatusLinkMeta[]>(`${this.baseUrl}/status-links`, this.headers()).subscribe({
       next: data => this.statusLinks.set(data),
       error: () => this.erro.set('Erro ao carregar Status Links.')
+    });
+    this.http.get<EventoAtividadeWorkspace[]>(`${this.baseUrl}/governanca/atividades?limite=25`, this.headers()).subscribe({
+      next: data => this.atividades.set(data),
+      error: () => undefined
+    });
+  }
+
+  executarBackupSqlite(): void {
+    if (this.gerandoBackup()) return;
+    this.gerandoBackup.set(true);
+    this.erro.set(null);
+    this.http.post<ResultadoBackupSqlite>(`${this.baseUrl}/governanca/backup-sqlite`, {}, this.headers()).subscribe({
+      next: res => {
+        this.ultimoBackup.set(res);
+        this.gerandoBackup.set(false);
+        this.carregarTudo();
+      },
+      error: err => {
+        this.erro.set(err?.error?.detail || 'Falha ao executar backup do SQLite.');
+        this.gerandoBackup.set(false);
+      }
     });
   }
 

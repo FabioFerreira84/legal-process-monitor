@@ -99,6 +99,9 @@ export class App implements OnInit {
   buscandoOab = signal(false);
   erro = signal<string | null>(null);
   exportandoPdf = signal(false);
+  exportandoWord = signal(false);
+  tagsProcesso = signal<Array<{ id: string; nome: string; corHex: string }>>([]);
+  novaTagNome = '';
   processoAtual = signal<Processo | null>(null);
   advogadoCarteira = signal<AdvogadoCarteira | null>(null);
   abaAtiva = signal<'capa' | 'documentos' | 'timeline' | 'inteligencia' | 'kanban' | 'teses' | 'contatos' | 'financeiro' | 'seguranca' | 'dados'>('capa');
@@ -1099,6 +1102,74 @@ export class App implements OnInit {
           this.exportandoPdf.set(false);
         }
       });
+  }
+
+  exportarDossieWordApi(): void {
+    const proc = this.processoAtual();
+    if (!proc || this.exportandoWord()) return;
+
+    this.exportandoWord.set(true);
+    this.erro.set(null);
+
+    this.processoService
+      .baixarDossieWordBlob(proc.numeroCnjFormatado, {
+        tribunal: proc.tribunal,
+        classe: proc.classe,
+        orgaoJulgador: proc.orgaoJulgador,
+        ultimoAndamento: proc.movimentacoes?.[0]?.descricao
+      })
+      .subscribe({
+        next: blob => {
+          const objectUrl = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          const safeCnj = proc.numeroCnjFormatado.replace(/[^0-9.-]/g, '');
+          link.href = objectUrl;
+          link.download = `dossie-${safeCnj || 'processo'}.docx`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+          this.exportandoWord.set(false);
+        },
+        error: () => {
+          this.erro.set('Não foi possível gerar o Word (.docx) agora.');
+          this.exportandoWord.set(false);
+        }
+      });
+  }
+
+  carregarTagsProcesso(cnj?: string): void {
+    const numero = cnj || this.processoAtual()?.numeroCnjFormatado;
+    if (!numero) {
+      this.tagsProcesso.set([]);
+      return;
+    }
+    this.processoService.listarTagsProcesso(this.tenantIdAtivo(), numero).subscribe({
+      next: tags => this.tagsProcesso.set(tags),
+      error: () => this.tagsProcesso.set([])
+    });
+  }
+
+  adicionarTagProcesso(): void {
+    const proc = this.processoAtual();
+    const nome = this.novaTagNome.trim();
+    if (!proc || nome.length < 2) return;
+    this.processoService.adicionarTagProcesso(this.tenantIdAtivo(), proc.numeroCnjFormatado, nome).subscribe({
+      next: () => {
+        this.novaTagNome = '';
+        this.carregarTagsProcesso(proc.numeroCnjFormatado);
+      },
+      error: () => this.erro.set('Não foi possível adicionar a tag ao processo.')
+    });
+  }
+
+  removerTagProcesso(tagId: string): void {
+    const proc = this.processoAtual();
+    if (!proc) return;
+    this.processoService.removerTagProcesso(this.tenantIdAtivo(), proc.numeroCnjFormatado, tagId).subscribe({
+      next: () => this.carregarTagsProcesso(proc.numeroCnjFormatado),
+      error: () => this.erro.set('Não foi possível remover a tag.')
+    });
   }
 
   // ============================================================================
@@ -2838,6 +2909,7 @@ ${textoEditado
       next: (processo) => {
         this.pararRadar();
         this.processoAtual.set(processo);
+        this.carregarTagsProcesso(processo.numeroCnjFormatado);
         this.carregando.set(false);
         this.statusNuvem.set('online');
         this.salvarNoHistorico(processo.numeroCnjFormatado);
