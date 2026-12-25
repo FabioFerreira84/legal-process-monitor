@@ -4,6 +4,7 @@ using System.Threading.RateLimiting;
 using LegalProcessMonitor.Api.Hubs;
 using LegalProcessMonitor.Api.Middleware;
 using LegalProcessMonitor.Api.Security;
+using LegalProcessMonitor.Api.Workers;
 using LegalProcessMonitor.Domain.Interfaces;
 using LegalProcessMonitor.Infrastructure.Configuration;
 using LegalProcessMonitor.Infrastructure.Connectors.Alerts;
@@ -70,9 +71,11 @@ builder.Services
     });
 builder.Services.AddAuthorization();
 
-// Configuração de Controllers, SignalR, ProblemDetails (RFC 7807) e OpenAPI
+// Configuração de Controllers, SignalR, HealthChecks, Worker, ProblemDetails (RFC 7807) e OpenAPI
 builder.Services.AddProblemDetails();
+builder.Services.AddHealthChecks();
 builder.Services.AddSignalR();
+builder.Services.AddHostedService<DjenSyncBackgroundWorker>();
 builder.Services.AddSingleton<ILegalOpsNotifier, SignalRLegalOpsNotifier>();
 builder.Services.AddSingleton<IDossiePdfGenerator, QuestPdfDossieGenerator>();
 builder.Services.AddControllers();
@@ -225,7 +228,9 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 
-// Endpoint de Healthcheck para Docker / Render / Fly.io / Load Balancers (sem acoplar tenant específico)
+// Endpoints de Healthcheck (liveness/readiness Kubernetes + /healthz compatível)
+app.MapHealthChecks("/health/live");
+app.MapHealthChecks("/health/ready");
 app.MapGet("/healthz", () => Results.Ok(new
 {
     status = "healthy",
