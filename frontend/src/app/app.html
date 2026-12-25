@@ -436,8 +436,8 @@
               <button class="action-btn-watch" (click)="alternarWatchlist()" [class.active]="estaNaWatchlist()" title="Fixar este processo na Watchlist">
                 <span>{{ estaNaWatchlist() ? '★ Monitorado na Watchlist' : '+ Fixar na Watchlist' }}</span>
               </button>
-              <button class="action-btn-print" (click)="exportarDossiePdfApi()" title="Gerar PDF oficial via API .NET 9 / QuestPDF">
-                <span>Baixar PDF (API)</span>
+              <button class="action-btn-print" (click)="exportarDossiePdfApi()" [disabled]="exportandoPdf()" title="Gerar PDF oficial via API .NET 9 / QuestPDF">
+                <span>{{ exportandoPdf() ? 'Gerando PDF...' : 'Baixar PDF (API)' }}</span>
               </button>
               <button class="action-btn-print" (click)="imprimirCapa()" title="Imprimir Capa do Processo em PDF">
                 <svg viewBox="0 0 24 24" width="15" height="15" stroke="currentColor" fill="none" stroke-width="2">

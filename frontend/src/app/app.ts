@@ -98,6 +98,7 @@ export class App implements OnInit {
   carregando = signal(false);
   buscandoOab = signal(false);
   erro = signal<string | null>(null);
+  exportandoPdf = signal(false);
   processoAtual = signal<Processo | null>(null);
   advogadoCarteira = signal<AdvogadoCarteira | null>(null);
   abaAtiva = signal<'capa' | 'documentos' | 'timeline' | 'inteligencia' | 'kanban' | 'teses' | 'contatos' | 'financeiro' | 'seguranca' | 'dados'>('capa');
@@ -874,14 +875,36 @@ export class App implements OnInit {
 
   exportarDossiePdfApi(): void {
     const proc = this.processoAtual();
-    if (!proc) return;
-    const url = this.processoService.obterUrlExportarPdf(proc.numeroCnjFormatado, {
-      tribunal: proc.tribunal,
-      classe: proc.classe,
-      orgaoJulgador: proc.orgaoJulgador,
-      ultimoAndamento: proc.movimentacoes?.[0]?.descricao
-    });
-    window.open(url, '_blank', 'noopener');
+    if (!proc || this.exportandoPdf()) return;
+
+    this.exportandoPdf.set(true);
+    this.erro.set(null);
+
+    this.processoService
+      .baixarDossiePdfBlob(proc.numeroCnjFormatado, {
+        tribunal: proc.tribunal,
+        classe: proc.classe,
+        orgaoJulgador: proc.orgaoJulgador,
+        ultimoAndamento: proc.movimentacoes?.[0]?.descricao
+      })
+      .subscribe({
+        next: blob => {
+          const objectUrl = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          const safeCnj = proc.numeroCnjFormatado.replace(/[^0-9.-]/g, '');
+          link.href = objectUrl;
+          link.download = `dossie-${safeCnj || 'processo'}.pdf`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+          this.exportandoPdf.set(false);
+        },
+        error: () => {
+          this.erro.set('Não foi possível gerar o PDF agora. Verifique se a API está disponível e tente novamente.');
+          this.exportandoPdf.set(false);
+        }
+      });
   }
 
   // ============================================================================

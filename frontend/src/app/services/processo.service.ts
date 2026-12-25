@@ -638,6 +638,21 @@ export class ProcessoService {
     return `${this.baseUrl}/processos/${encodeURIComponent(numeroProcesso)}/exportar-pdf${qs ? '?' + qs : ''}`;
   }
 
+  baixarDossiePdfBlob(
+    numeroProcesso: string,
+    params?: {
+      dataMarco?: string;
+      diasUteis?: number;
+      tribunal?: string;
+      classe?: string;
+      orgaoJulgador?: string;
+      ultimoAndamento?: string;
+    }
+  ): Observable<Blob> {
+    const url = this.obterUrlExportarPdf(numeroProcesso, params);
+    return this.http.get(url, { responseType: 'blob' });
+  }
+
   listarContatos(tenantId: string, tipo?: TipoContatoComercial): Observable<ContatoComercial[]> {
     const q = tipo !== undefined ? `?tipo=${tipo}` : '';
     return this.http.get<ContatoComercial[]>(`${this.baseUrl}/gestao/contatos${q}`, this.headersTenant(tenantId));
