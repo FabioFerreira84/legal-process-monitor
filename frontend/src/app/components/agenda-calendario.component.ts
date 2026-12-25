@@ -52,6 +52,8 @@ const MESES_PT = [
               [class.muted]="!d.doMesAtual"
               [class.today]="d.ehHoje"
               [class.selected]="diaSelecionadoIso() === d.iso"
+              [class.holiday]="!!d.feriadoLabel"
+              [attr.title]="d.feriadoLabel || null"
               (click)="diaSelecionadoIso.set(d.iso)"
             >
               <span class="ag-num">{{ d.dia }}</span>
@@ -75,6 +77,10 @@ const MESES_PT = [
           <h4>Compromissos de {{ dataSelecionadaFormatada() }}</h4>
           <span class="ag-pill">{{ eventosDoDia().length }}</span>
         </div>
+
+        @if (feriadoDoDiaSelecionado(); as fer) {
+          <div class="ag-holiday-banner">{{ fer }}</div>
+        }
 
         @for (ev of eventosDoDia(); track ev.id) {
           <article class="ag-ev">
@@ -130,7 +136,9 @@ const MESES_PT = [
     .ag-day:hover { border-color: rgba(201,162,75,0.5); }
     .ag-day.muted { opacity: 0.38; }
     .ag-day.today { border-color: rgba(37,99,235,0.75); }
+    .ag-day.holiday { background: rgba(201,162,75,0.05); }
     .ag-day.selected { border-color: #c9a24b; background: rgba(201,162,75,0.09); }
+    .ag-holiday-banner { margin-bottom: 0.65rem; padding: 0.45rem 0.65rem; border-radius: 7px; border: 1px solid rgba(201,162,75,0.35); background: rgba(201,162,75,0.1); color: #e5c982; font-size: 0.74rem; font-weight: 600; }
     .ag-num { font-size: 0.8rem; font-weight: 600; }
     .ag-dots { display: flex; gap: 3px; align-items: center; justify-content: center; flex-wrap: wrap; }
     .ag-count { position: absolute; top: 4px; right: 5px; font-size: 0.62rem; color: #94a3b8; }
@@ -188,6 +196,11 @@ export class AgendaCalendarioComponent {
   readonly dataSelecionadaFormatada = computed(() => {
     const [y, m, d] = this.diaSelecionadoIso().split('-');
     return `${d}/${m}/${y}`;
+  });
+
+  readonly feriadoDoDiaSelecionado = computed(() => {
+    const cell = this.grade().find(d => d.iso === this.diaSelecionadoIso());
+    return cell?.feriadoLabel ?? null;
   });
 
   mudarMes(delta: number): void {

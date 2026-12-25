@@ -62,13 +62,13 @@ import { AgendaCalendarioComponent } from './agenda-calendario.component';
         </div>
 
         <div class="kb-grid">
-          <section class="kb-col kb-col-red">
+          <section class="kb-col kb-col-red" [class.drop-over]="colunaHover === 0" (dragover)="aoArrastarSobre($event, 0)" (dragleave)="colunaHover = null" (drop)="aoSoltar($event, 0)">
             <div class="kb-col-head">
               <strong>1. Intimação Recebida</strong>
               <span class="kb-count">{{ intimacao.length }}</span>
             </div>
             @for (t of intimacao; track t.id) {
-              <article class="kb-card">
+              <article class="kb-card" draggable="true" (dragstart)="aoIniciarArraste(t)">
                 <div class="kb-card-top">
                   <span>{{ t.numeroProcesso }}</span>
                   <button type="button" class="kb-del" (click)="remover.emit(t.id)" title="Excluir tarefa">×</button>
@@ -83,13 +83,13 @@ import { AgendaCalendarioComponent } from './agenda-calendario.component';
             }
           </section>
 
-          <section class="kb-col kb-col-blue">
+          <section class="kb-col kb-col-blue" [class.drop-over]="colunaHover === 1" (dragover)="aoArrastarSobre($event, 1)" (dragleave)="colunaHover = null" (drop)="aoSoltar($event, 1)">
             <div class="kb-col-head">
               <strong>2. Em Elaboração (Minuta)</strong>
               <span class="kb-count">{{ elaboracao.length }}</span>
             </div>
             @for (t of elaboracao; track t.id) {
-              <article class="kb-card">
+              <article class="kb-card" draggable="true" (dragstart)="aoIniciarArraste(t)">
                 <div class="kb-card-top">
                   <span>{{ t.numeroProcesso }}</span>
                   <button type="button" class="kb-del" (click)="remover.emit(t.id)" title="Excluir tarefa">×</button>
@@ -107,13 +107,13 @@ import { AgendaCalendarioComponent } from './agenda-calendario.component';
             }
           </section>
 
-          <section class="kb-col kb-col-gold">
+          <section class="kb-col kb-col-gold" [class.drop-over]="colunaHover === 2" (dragover)="aoArrastarSobre($event, 2)" (dragleave)="colunaHover = null" (drop)="aoSoltar($event, 2)">
             <div class="kb-col-head">
               <strong>3. Revisão Sócio / Certificado</strong>
               <span class="kb-count">{{ revisao.length }}</span>
             </div>
             @for (t of revisao; track t.id) {
-              <article class="kb-card">
+              <article class="kb-card" draggable="true" (dragstart)="aoIniciarArraste(t)">
                 <div class="kb-card-top">
                   <span>{{ t.numeroProcesso }}</span>
                   <button type="button" class="kb-del" (click)="remover.emit(t.id)" title="Excluir tarefa">×</button>
@@ -137,13 +137,13 @@ import { AgendaCalendarioComponent } from './agenda-calendario.component';
             }
           </section>
 
-          <section class="kb-col kb-col-green">
+          <section class="kb-col kb-col-green" [class.drop-over]="colunaHover === 3" (dragover)="aoArrastarSobre($event, 3)" (dragleave)="colunaHover = null" (drop)="aoSoltar($event, 3)">
             <div class="kb-col-head">
               <strong>4. Protocolado nos Autos</strong>
               <span class="kb-count">{{ protocolado.length }}</span>
             </div>
             @for (t of protocolado; track t.id) {
-              <article class="kb-card kb-card-done">
+              <article class="kb-card kb-card-done" draggable="true" (dragstart)="aoIniciarArraste(t)">
                 <div class="kb-card-top">
                   <span class="kb-proto-cnj">{{ t.numeroProcesso }}</span>
                   <button type="button" class="kb-del" (click)="remover.emit(t.id)" title="Excluir tarefa">×</button>
@@ -172,7 +172,9 @@ import { AgendaCalendarioComponent } from './agenda-calendario.component';
     .kb-input-proto { width: 100%; box-sizing: border-box; margin-bottom: 8px; padding: 6px 8px; font-size: 0.76rem; }
     .kb-btn-add { padding: 8px 16px; border-radius: 6px; background: #10b981; border: none; color: #052e16; font-weight: 700; font-size: 0.84rem; cursor: pointer; }
     .kb-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
-    .kb-col { background: rgba(15,23,42,0.75); border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; padding: 12px; }
+    .kb-col { background: rgba(15,23,42,0.75); border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; padding: 12px; transition: border-color 0.15s ease, background 0.15s ease; }
+    .kb-col.drop-over { border-color: #c9a24b; background: rgba(201,162,75,0.08); }
+    .kb-card[draggable="true"] { cursor: grab; }
     .kb-col-red { border-color: rgba(239,68,68,0.35); color: #fca5a5; }
     .kb-col-blue { border-color: rgba(59,130,246,0.35); color: #93c5fd; }
     .kb-col-gold { border-color: rgba(201,162,75,0.35); color: #e5c982; }
@@ -219,6 +221,26 @@ export class KanbanPanelComponent {
   @Output() protocoloChange = new EventEmitter<{ tarefaId: string; valor: string }>();
 
   visao: 'quadro' | 'agenda' = 'quadro';
+  tarefaArrastada: TarefaProcessual | null = null;
+  colunaHover: StatusTarefaColuna | null = null;
+
+  aoIniciarArraste(t: TarefaProcessual): void {
+    this.tarefaArrastada = t;
+  }
+
+  aoArrastarSobre(event: DragEvent, col: StatusTarefaColuna): void {
+    event.preventDefault();
+    this.colunaHover = col;
+  }
+
+  aoSoltar(event: DragEvent, col: StatusTarefaColuna): void {
+    event.preventDefault();
+    this.colunaHover = null;
+    if (this.tarefaArrastada && this.tarefaArrastada.coluna !== col) {
+      this.mover.emit({ tarefa: this.tarefaArrastada, coluna: col });
+    }
+    this.tarefaArrastada = null;
+  }
 
   todasTarefas(): TarefaProcessual[] {
     return [...this.intimacao, ...this.elaboracao, ...this.revisao, ...this.protocolado];
