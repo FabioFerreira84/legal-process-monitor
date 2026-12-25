@@ -1,5 +1,7 @@
 using System;
 using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using LegalProcessMonitor.Api.Security;
@@ -19,17 +21,20 @@ namespace LegalProcessMonitor.Api.Controllers;
 public sealed class AuthController : ControllerBase
 {
     private readonly IUsuarioRepository _usuarios;
+    private readonly IRefreshTokenRepository _refreshTokens;
     private readonly JwtTokenService _jwtService;
     private readonly ITenantContext _tenantContext;
     private readonly ILogger<AuthController> _logger;
 
     public AuthController(
         IUsuarioRepository usuarios,
+        IRefreshTokenRepository refreshTokens,
         JwtTokenService jwtService,
         ITenantContext tenantContext,
         ILogger<AuthController> logger)
     {
         _usuarios = usuarios;
+        _refreshTokens = refreshTokens;
         _jwtService = jwtService;
         _tenantContext = tenantContext;
         _logger = logger;
@@ -47,7 +52,11 @@ public sealed class AuthController : ControllerBase
     public sealed record AuthResponse(
         string Token,
         DateTime ExpiresAtUtc,
-        UsuarioPublico Usuario);
+        UsuarioPublico Usuario,
+        string? RefreshToken = null,
+        DateTime? RefreshExpiresAtUtc = null);
+
+    public sealed record RefreshRequest(string RefreshToken);
 
     [HttpPost("register")]
     [AllowAnonymous]
@@ -118,9 +127,57 @@ public sealed class AuthController : ControllerBase
         }
 
         var (token, expiresAt) = _jwtService.GerarToken(usuario);
+        var (refreshPlain, refreshExp) = await EmitirRefreshTokenAsync(usuario, ct);
         _logger.LogInformation("Login realizado: {UserId} no tenant {TenantId}", usuario.Id, usuario.TenantId);
-        return Ok(new AuthResponse(token, expiresAt, UsuarioPublico.DeUsuario(usuario)));
+        return Ok(new AuthResponse(token, expiresAt, UsuarioPublico.DeUsuario(usuario), refreshPlain, refreshExp));
     }
+
+    [HttpPost("refresh")]
+    [AllowAnonymous]
+    public async Task<IActionResult> Refresh([FromBody] RefreshRequest req, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(req.RefreshToken))
+            return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Refresh token obrigatório");
+
+        var hash = HashSha256(req.RefreshToken.Trim());
+        var registro = await _refreshTokens.ObterAtivoPorHashAsync(hash, ct);
+        if (registro is null)
+            return Problem(statusCode: StatusCodes.Status401Unauthorized, title: "Refresh token inválido ou expirado");
+
+        await _refreshTokens.RevogarPorHashAsync(hash, ct);
+
+        var usuario = await _usuarios.ObterPorIdAsync(registro.UsuarioId, ct);
+        if (usuario is null)
+            return Problem(statusCode: StatusCodes.Status401Unauthorized, title: "Usuário não encontrado");
+
+        var (token, expiresAt) = _jwtService.GerarToken(usuario);
+        var (novoRefresh, novoExp) = await EmitirRefreshTokenAsync(usuario, ct);
+        return Ok(new AuthResponse(token, expiresAt, UsuarioPublico.DeUsuario(usuario), novoRefresh, novoExp));
+    }
+
+    [HttpPost("logout")]
+    [AllowAnonymous]
+    public async Task<IActionResult> Logout([FromBody] RefreshRequest? req, CancellationToken ct = default)
+    {
+        if (!string.IsNullOrWhiteSpace(req?.RefreshToken))
+        {
+            await _refreshTokens.RevogarPorHashAsync(HashSha256(req.RefreshToken.Trim()), ct);
+        }
+        return NoContent();
+    }
+
+    private async Task<(string plain, DateTime expiresAt)> EmitirRefreshTokenAsync(UsuarioSistema usuario, CancellationToken ct)
+    {
+        var bytes = RandomNumberGenerator.GetBytes(32);
+        var plain = Convert.ToBase64String(bytes);
+        var hash = HashSha256(plain);
+        var exp = DateTime.UtcNow.AddDays(14);
+        await _refreshTokens.CriarAsync(usuario.Id, usuario.TenantId, hash, exp, ct);
+        return (plain, exp);
+    }
+
+    private static string HashSha256(string input)
+        => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(input))).ToLowerInvariant();
 
     [HttpGet("me")]
     [Authorize]
