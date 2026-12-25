@@ -7,6 +7,7 @@ import { AuthService } from './services/auth.service';
 import { LegalOpsRealtimeService } from './services/legalops-realtime.service';
 import { GestaoPanelComponent } from './components/gestao-panel.component';
 import { SecurityPlatformPanelComponent } from './components/security-platform-panel.component';
+import { JurisprudenciaPanelComponent } from './components/jurisprudencia-panel.component';
 import {
   Processo,
   DocumentoProcessual,
@@ -55,7 +56,7 @@ export interface CnjDecodificado {
 @Component({
   selector: 'app-workspace',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, GestaoPanelComponent, SecurityPlatformPanelComponent],
+  imports: [CommonModule, FormsModule, RouterLink, GestaoPanelComponent, SecurityPlatformPanelComponent, JurisprudenciaPanelComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss'
 })

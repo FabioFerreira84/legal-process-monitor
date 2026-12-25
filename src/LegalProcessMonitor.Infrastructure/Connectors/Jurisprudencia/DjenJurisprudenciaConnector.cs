@@ -1,0 +1,128 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Net.Http;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
+using LegalProcessMonitor.Domain.Entities;
+using LegalProcessMonitor.Domain.Interfaces;
+using Microsoft.Extensions.Logging;
+
+namespace LegalProcessMonitor.Infrastructure.Connectors.Jurisprudencia;
+
+/// <summary>
+/// Conector oficial de pesquisa textual no DJEN / Comunica PJe (CNJ).
+/// Nunca inventa julgados: em caso de falha ou indisponibilidade externa, retorna aviso transparente.
+/// </summary>
+public sealed partial class DjenJurisprudenciaConnector : IJurisprudenciaConnector
+{
+    private const string Fonte = "DJEN / Comunica PJe (CNJ)";
+    private readonly HttpClient _httpClient;
+    private readonly ILogger<DjenJurisprudenciaConnector> _logger;
+
+    [GeneratedRegex("<[^>]+>")]
+    private static partial Regex HtmlTagRegex();
+
+    [GeneratedRegex(@"\s+")]
+    private static partial Regex WhitespaceRegex();
+
+    public DjenJurisprudenciaConnector(HttpClient httpClient, ILogger<DjenJurisprudenciaConnector> logger)
+    {
+        _httpClient = httpClient;
+        _logger = logger;
+    }
+
+    public async Task<ResultadoBuscaJurisprudencia> BuscarAsync(
+        string termo,
+        string? siglaTribunal = null,
+        int limite = 10,
+        CancellationToken ct = default)
+    {
+        var termoLimpo = termo.Trim();
+        var trib = string.IsNullOrWhiteSpace(siglaTribunal) ? null : siglaTribunal.Trim().ToUpperInvariant();
+        var limitClamped = Math.Clamp(limite, 1, 30);
+
+        var url = $"https://comunicaapi.pje.jus.br/api/v1/comunicacao?texto={Uri.EscapeDataString(termoLimpo)}&itensPorPagina={limitClamped}&pagina=1";
+        if (trib is not null)
+            url += $"&siglaTribunal={Uri.EscapeDataString(trib)}";
+
+        try
+        {
+            using var resp = await _httpClient.GetAsync(url, ct);
+            if (!resp.IsSuccessStatusCode)
+            {
+                _logger.LogWarning("DJEN respondeu HTTP {StatusCode} para busca de jurisprudência '{Termo}' ({Tribunal}).", (int)resp.StatusCode, termoLimpo, trib ?? "todos");
+                return new ResultadoBuscaJurisprudencia(
+                    termoLimpo, trib, 0, Array.Empty<JulgadoOficial>(), Fonte,
+                    $"A fonte oficial respondeu HTTP {(int)resp.StatusCode}. Nenhum dado fictício foi retornado.");
+            }
+
+            await using var stream = await resp.Content.ReadAsStreamAsync(ct);
+            using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: ct);
+            var root = doc.RootElement;
+
+            var total = root.TryGetProperty("count", out var countProp) && countProp.TryGetInt32(out var c) ? c : 0;
+            var itens = new List<JulgadoOficial>();
+
+            if (root.TryGetProperty("items", out var itemsProp) && itemsProp.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var el in itemsProp.EnumerateArray())
+                {
+                    var id = el.TryGetProperty("id", out var idP) ? idP.ToString() : Guid.NewGuid().ToString("N")[..10];
+                    var sigla = el.TryGetProperty("siglaTribunal", out var tP) ? tP.GetString() ?? (trib ?? "CNJ") : (trib ?? "CNJ");
+                    var proc = el.TryGetProperty("numeroprocessocommascara", out var pmP) && !string.IsNullOrWhiteSpace(pmP.GetString())
+                        ? pmP.GetString()!
+                        : (el.TryGetProperty("numero_processo", out var pnP) ? pnP.GetString() ?? "" : "");
+                    var orgao = el.TryGetProperty("nomeOrgao", out var oP) ? oP.GetString() ?? "" : "";
+                    var classe = el.TryGetProperty("nomeClasse", out var cP) ? cP.GetString() ?? "Decisão / Comunicação" : "Decisão / Comunicação";
+                    var rawTexto = el.TryGetProperty("texto", out var txP) ? txP.GetString() ?? "" : "";
+                    var textoLimpo = LimparTexto(rawTexto);
+                    if (textoLimpo.Length > 420)
+                        textoLimpo = textoLimpo[..420] + "...";
+
+                    DateOnly? dataPub = null;
+                    if (el.TryGetProperty("data_disponibilizacao", out var dP) || el.TryGetProperty("datadisponibilizacao", out dP))
+                    {
+                        var ds = dP.GetString();
+                        if (!string.IsNullOrWhiteSpace(ds) && ds.Length >= 10 &&
+                            DateOnly.TryParseExact(ds[..10], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed))
+                        {
+                            dataPub = parsed;
+                        }
+                    }
+
+                    var link = el.TryGetProperty("link", out var lP) ? lP.GetString() : null;
+
+                    itens.Add(new JulgadoOficial(
+                        Id: id,
+                        Tribunal: sigla,
+                        NumeroProcesso: proc,
+                        OrgaoJulgador: orgao,
+                        Classe: classe,
+                        DataPublicacao: dataPub,
+                        EmentaResumo: textoLimpo,
+                        FonteOficial: Fonte,
+                        UrlOficial: string.IsNullOrWhiteSpace(link) ? null : link));
+                }
+            }
+
+            return new ResultadoBuscaJurisprudencia(termoLimpo, trib, total > 0 ? total : itens.Count, itens, Fonte);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
+        {
+            _logger.LogWarning(ex, "Falha ao consultar fonte oficial de jurisprudência ({Fonte}).", Fonte);
+            return new ResultadoBuscaJurisprudencia(
+                termoLimpo, trib, 0, Array.Empty<JulgadoOficial>(), Fonte,
+                "Fonte oficial temporariamente indisponível. Nenhum dado fictício foi retornado.");
+        }
+    }
+
+    private static string LimparTexto(string html)
+    {
+        if (string.IsNullOrWhiteSpace(html)) return string.Empty;
+        var semTags = HtmlTagRegex().Replace(html, " ");
+        return WhitespaceRegex().Replace(semTags, " ").Trim();
+    }
+}
