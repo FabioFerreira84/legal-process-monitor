@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable, of, throwError } from 'rxjs';
+import { API_BASE_URL } from '../tokens/api-base-url.token';
 import { switchMap, map, catchError } from 'rxjs/operators';
 import {
   Processo,
@@ -41,10 +42,7 @@ import {
 })
 export class ProcessoService {
   private readonly http = inject(HttpClient);
-  private readonly baseUrl =
-    typeof window !== 'undefined' && window.location.hostname === 'localhost'
-      ? 'http://localhost:5000/api'
-      : 'https://legal-process-monitor-api.onrender.com/api';
+  private readonly baseUrl = inject(API_BASE_URL);
 
   private headersTenant(tenantId: string): { headers: HttpHeaders } {
     return {

@@ -4155,3 +4155,68 @@
     color: #e2e8f0;
   }
 }
+
+// Tags por processo (PR #37 — movido de inline style para design tokens)
+.proc-tags-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  padding: 0.55rem 0 0.25rem;
+}
+
+.proc-tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid #c9a24b;
+  background: rgba(201, 162, 75, 0.1);
+  color: #f1f5f9;
+  font-size: 0.74rem;
+}
+
+.proc-tag-remove {
+  background: none;
+  border: none;
+  color: #94a3b8;
+  cursor: pointer;
+  padding: 0;
+  line-height: 1;
+  font-size: 0.85rem;
+
+  &:hover {
+    color: #f87171;
+  }
+}
+
+.proc-tag-form {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.proc-tag-input {
+  padding: 0.2rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #090b10;
+  color: #f1f5f9;
+  font-size: 0.73rem;
+  width: 130px;
+}
+
+.proc-tag-add {
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid rgba(201, 162, 75, 0.45);
+  background: transparent;
+  color: #e5c982;
+  font-size: 0.72rem;
+  cursor: pointer;
+
+  &:hover {
+    background: rgba(201, 162, 75, 0.14);
+  }
+}
