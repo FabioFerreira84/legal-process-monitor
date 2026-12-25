@@ -1,8 +1,9 @@
-import { Component, Input, OnInit, OnChanges, SimpleChanges, inject, signal } from '@angular/core';
+import { Component, Input, OnInit, OnChanges, SimpleChanges, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { API_BASE_URL } from '../tokens/api-base-url.token';
+import { AuthService } from '../services/auth.service';
 
 interface ApiKeyMeta {
   id: string;
@@ -181,8 +182,14 @@ interface RegraAlertaDjen {
         <div class="sec-section">
           <div class="sec-row-head">
             <h3>Backup do Escritório (Cópia de Segurança)</h3>
-            <button class="btn-solid" type="button" (click)="executarBackupSqlite()" [disabled]="gerandoBackup()">
-              {{ gerandoBackup() ? 'Gerando backup...' : 'Executar Backup agora' }}
+            <button
+              class="btn-solid"
+              type="button"
+              (click)="executarBackupSqlite()"
+              [disabled]="gerandoBackup() || !ehAdmin()"
+              [title]="ehAdmin() ? 'Gerar backup consistente com SHA-256' : 'Entre com uma conta Administrador para executar backups'"
+            >
+              {{ !ehAdmin() ? 'Requer login Administrador' : (gerandoBackup() ? 'Gerando backup...' : 'Executar Backup agora') }}
             </button>
           </div>
           @if (ultimoBackup(); as b) {
@@ -274,7 +281,9 @@ interface RegraAlertaDjen {
 })
 export class SecurityPlatformPanelComponent implements OnInit, OnChanges {
   private readonly http = inject(HttpClient);
+  private readonly auth = inject(AuthService);
   private readonly baseUrl = inject(API_BASE_URL);
+  readonly ehAdmin = computed(() => this.auth.usuario()?.role === 'Admin');
 
   @Input({ required: true }) modo: 'seguranca' | 'assistente' = 'seguranca';
   @Input({ required: true }) tenantId = 'escritorio-ferreira';
