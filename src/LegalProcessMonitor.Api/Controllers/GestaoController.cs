@@ -16,19 +16,19 @@ public sealed class GestaoController : ControllerBase
 {
     private readonly IGestaoEscritorioRepository _repository;
     private readonly ILegalOpsNotifier _notifier;
+    private readonly ITenantContext _tenantContext;
 
-    public GestaoController(IGestaoEscritorioRepository repository, ILegalOpsNotifier notifier)
+    public GestaoController(
+        IGestaoEscritorioRepository repository,
+        ILegalOpsNotifier notifier,
+        ITenantContext tenantContext)
     {
         _repository = repository;
         _notifier = notifier;
+        _tenantContext = tenantContext;
     }
 
-    private string ResolverTenantId()
-    {
-        var headerTenant = Request.Headers["X-Tenant-Id"].FirstOrDefault();
-        var candidato = string.IsNullOrWhiteSpace(headerTenant) ? "escritorio-ferreira" : headerTenant;
-        return TenantValidador.NormalizarEValidar(candidato);
-    }
+    private string ResolverTenantId() => _tenantContext.ResolverTenantIdOuPadrao();
 
     public sealed record SalvarContatoRequest(
         string? Id,
