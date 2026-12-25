@@ -59,3 +59,14 @@ public sealed record ResumoFinanceiroEscritorio(
     decimal SaldoProjetado,
     int TotalClientes,
     int TotalFornecedores);
+
+public sealed record RentabilidadeProcesso(
+    string NumeroProcesso,
+    decimal ReceitasPagas,
+    decimal ReceitasPendentes,
+    decimal DespesasPagas,
+    decimal DespesasPendentes,
+    decimal MargemRealizada,
+    decimal MargemProjetada,
+    decimal? PercentualMargemRealizada,
+    int TotalLancamentos);

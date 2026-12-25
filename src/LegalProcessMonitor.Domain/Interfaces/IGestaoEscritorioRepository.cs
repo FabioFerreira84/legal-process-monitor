@@ -17,4 +17,5 @@ public interface IGestaoEscritorioRepository
     Task<bool> RemoverLancamentoAsync(string tenantId, string id, CancellationToken ct = default);
 
     Task<ResumoFinanceiroEscritorio> ObterResumoFinanceiroAsync(string tenantId, CancellationToken ct = default);
+    Task<IReadOnlyList<RentabilidadeProcesso>> ObterRentabilidadePorProcessoAsync(string tenantId, CancellationToken ct = default);
 }

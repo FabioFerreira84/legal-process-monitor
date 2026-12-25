@@ -6,6 +6,7 @@ import { LegalOpsRealtimeService } from '../services/legalops-realtime.service';
 import {
   ContatoComercial,
   LancamentoFinanceiro,
+  RentabilidadeProcesso,
   ResumoFinanceiroEscritorio,
   StatusLancamentoFinanceiro,
   TipoContatoComercial,
@@ -46,6 +47,46 @@ import {
 
         @if (erro()) {
           <div class="gestao-error">{{ erro() }}</div>
+        }
+
+        @if (rentabilidade().length > 0) {
+          <div class="rent-block">
+            <h3 class="rent-title">Rentabilidade por Processo (Margem Real)</h3>
+            <div class="gestao-table-wrap">
+              <table class="gestao-table">
+                <thead>
+                  <tr>
+                    <th>Processo CNJ</th>
+                    <th>Receitas</th>
+                    <th>Custas / Desp.</th>
+                    <th>Margem Real</th>
+                    <th>Margem %</th>
+                    <th>Projetada</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (p of rentabilidade(); track p.numeroProcesso) {
+                    <tr>
+                      <td data-label="Processo CNJ" class="mono"><strong>{{ p.numeroProcesso }}</strong></td>
+                      <td data-label="Receitas" class="mono">{{ p.receitasPagas | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</td>
+                      <td data-label="Custas / Desp." class="mono">{{ p.despesasPagas | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</td>
+                      <td data-label="Margem Real" class="mono">
+                        <strong [style.color]="p.margemRealizada >= 0 ? '#34d399' : '#f87171'">
+                          {{ p.margemRealizada | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}
+                        </strong>
+                      </td>
+                      <td data-label="Margem %">
+                        <span class="badge" [class.cli]="(p.percentualMargemRealizada ?? 0) >= 0" [class.forn]="(p.percentualMargemRealizada ?? 0) < 0">
+                          {{ p.percentualMargemRealizada !== null && p.percentualMargemRealizada !== undefined ? (p.percentualMargemRealizada + '%') : '—' }}
+                        </span>
+                      </td>
+                      <td data-label="Projetada" class="mono">{{ p.margemProjetada | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
         }
 
         <div class="gestao-table-wrap">
@@ -140,6 +181,46 @@ import {
           <div class="gestao-error">{{ erro() }}</div>
         }
 
+        @if (rentabilidade().length > 0) {
+          <div class="rent-block">
+            <h3 class="rent-title">Rentabilidade por Processo (Margem Real)</h3>
+            <div class="gestao-table-wrap">
+              <table class="gestao-table">
+                <thead>
+                  <tr>
+                    <th>Processo CNJ</th>
+                    <th>Receitas</th>
+                    <th>Custas / Desp.</th>
+                    <th>Margem Real</th>
+                    <th>Margem %</th>
+                    <th>Projetada</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (p of rentabilidade(); track p.numeroProcesso) {
+                    <tr>
+                      <td data-label="Processo CNJ" class="mono"><strong>{{ p.numeroProcesso }}</strong></td>
+                      <td data-label="Receitas" class="mono">{{ p.receitasPagas | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</td>
+                      <td data-label="Custas / Desp." class="mono">{{ p.despesasPagas | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</td>
+                      <td data-label="Margem Real" class="mono">
+                        <strong [style.color]="p.margemRealizada >= 0 ? '#34d399' : '#f87171'">
+                          {{ p.margemRealizada | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}
+                        </strong>
+                      </td>
+                      <td data-label="Margem %">
+                        <span class="badge" [class.cli]="(p.percentualMargemRealizada ?? 0) >= 0" [class.forn]="(p.percentualMargemRealizada ?? 0) < 0">
+                          {{ p.percentualMargemRealizada !== null && p.percentualMargemRealizada !== undefined ? (p.percentualMargemRealizada + '%') : '—' }}
+                        </span>
+                      </td>
+                      <td data-label="Projetada" class="mono">{{ p.margemProjetada | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        }
+
         <div class="gestao-table-wrap">
           <table class="gestao-table">
             <thead>
@@ -218,6 +299,8 @@ import {
     .btn-del { padding: 0.25rem 0.55rem; border-radius: 6px; border: 1px solid rgba(239, 68, 68, 0.35); background: transparent; color: #fca5a5; font-size: 0.74rem; cursor: pointer; white-space: nowrap; }
     .actions-cell { text-align: right; white-space: nowrap; }
     .empty { text-align: center; color: #64748b; padding: 1.5rem !important; }
+    .rent-block { padding: 0.9rem; border-radius: 10px; background: rgba(2, 6, 23, 0.38); border: 1px solid rgba(52, 211, 153, 0.22); }
+    .rent-title { margin: 0 0 0.65rem; font-size: 0.88rem; color: #34d399; letter-spacing: 0.02em; }
 
     @media (max-width: 1120px) {
       .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -251,6 +334,7 @@ export class GestaoPanelComponent implements OnInit, OnChanges {
   readonly contatos = signal<ContatoComercial[]>([]);
   readonly lancamentos = signal<LancamentoFinanceiro[]>([]);
   readonly resumo = signal<ResumoFinanceiroEscritorio | null>(null);
+  readonly rentabilidade = signal<RentabilidadeProcesso[]>([]);
   readonly filtroTipo = signal<'todos' | 'clientes' | 'fornecedores'>('todos');
   readonly salvando = signal(false);
   readonly erro = signal<string | null>(null);
@@ -311,6 +395,10 @@ export class GestaoPanelComponent implements OnInit, OnChanges {
     });
     this.processoService.obterResumoFinanceiro(this.tenantId).subscribe({
       next: data => this.resumo.set(data),
+      error: () => undefined
+    });
+    this.processoService.obterRentabilidadePorProcesso(this.tenantId).subscribe({
+      next: data => this.rentabilidade.set(data),
       error: () => undefined
     });
   }

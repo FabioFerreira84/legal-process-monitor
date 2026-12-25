@@ -178,4 +178,60 @@ public class ApiIntegrationTests : IClassFixture<WebApplicationFactory<Program>>
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         response.Content.Headers.ContentType?.MediaType.Should().Be("application/problem+json");
     }
+
+    [Fact]
+    public async Task Gestao_RentabilidadePorProcesso_DeveCalcularMargemLiquidaEPercentual()
+    {
+        var tenant = $"rent-{Guid.NewGuid():N}"[..16];
+        var cnj = "2101760-84.2025.8.26.0000";
+
+        using var reqRec = new HttpRequestMessage(HttpMethod.Post, "/api/gestao/lancamentos")
+        {
+            Content = JsonContent.Create(new
+            {
+                tipo = 0,
+                status = 1,
+                descricao = "Honorários recebidos",
+                valor = 8000m,
+                dataVencimentoIso = "2026-12-10",
+                numeroProcesso = cnj
+            })
+        };
+        reqRec.Headers.Add("X-Tenant-Id", tenant);
+        var recId = (await (await _client.SendAsync(reqRec)).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString()!;
+
+        using var reqDesp = new HttpRequestMessage(HttpMethod.Post, "/api/gestao/lancamentos")
+        {
+            Content = JsonContent.Create(new
+            {
+                tipo = 1,
+                status = 1,
+                descricao = "Custas periciais",
+                valor = 2000m,
+                dataVencimentoIso = "2026-12-12",
+                numeroProcesso = cnj
+            })
+        };
+        reqDesp.Headers.Add("X-Tenant-Id", tenant);
+        var despId = (await (await _client.SendAsync(reqDesp)).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString()!;
+
+        using var reqRent = new HttpRequestMessage(HttpMethod.Get, "/api/gestao/rentabilidade");
+        reqRent.Headers.Add("X-Tenant-Id", tenant);
+        var respRent = await _client.SendAsync(reqRent);
+        respRent.StatusCode.Should().Be(HttpStatusCode.OK);
+        var items = await respRent.Content.ReadFromJsonAsync<JsonElement>();
+        items.GetArrayLength().Should().Be(1);
+        var item = items[0];
+        item.GetProperty("numeroProcesso").GetString().Should().Be(cnj);
+        item.GetProperty("margemRealizada").GetDecimal().Should().Be(6000m);
+        item.GetProperty("percentualMargemRealizada").GetDecimal().Should().Be(75m);
+
+        using var del1 = new HttpRequestMessage(HttpMethod.Delete, $"/api/gestao/lancamentos/{recId}");
+        del1.Headers.Add("X-Tenant-Id", tenant);
+        await _client.SendAsync(del1);
+
+        using var del2 = new HttpRequestMessage(HttpMethod.Delete, $"/api/gestao/lancamentos/{despId}");
+        del2.Headers.Add("X-Tenant-Id", tenant);
+        await _client.SendAsync(del2);
+    }
 }

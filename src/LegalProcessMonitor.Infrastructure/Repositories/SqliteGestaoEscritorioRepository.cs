@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using LegalProcessMonitor.Domain.Entities;
@@ -323,6 +324,49 @@ public sealed class SqliteGestaoEscritorioRepository : IGestaoEscritorioReposito
             SaldoProjetado: (recPagas + recPend) - (despPagas + despPend),
             TotalClientes: totalClientes,
             TotalFornecedores: totalFornecedores);
+    }
+
+    public async Task<IReadOnlyList<RentabilidadeProcesso>> ObterRentabilidadePorProcessoAsync(string tenantId, CancellationToken ct = default)
+    {
+        var lancamentos = await ListarLancamentosAsync(tenantId, null, ct);
+
+        return lancamentos
+            .Where(l => l.Status != StatusLancamentoFinanceiro.Cancelado && !string.IsNullOrWhiteSpace(l.NumeroProcesso))
+            .GroupBy(l => l.NumeroProcesso!.Trim(), StringComparer.OrdinalIgnoreCase)
+            .Select(g =>
+            {
+                decimal recPagas = 0, recPend = 0, despPagas = 0, despPend = 0;
+                foreach (var l in g)
+                {
+                    if (l.Tipo == TipoLancamentoFinanceiro.Receita)
+                    {
+                        if (l.Status == StatusLancamentoFinanceiro.Pago) recPagas += l.Valor;
+                        else recPend += l.Valor;
+                    }
+                    else
+                    {
+                        if (l.Status == StatusLancamentoFinanceiro.Pago) despPagas += l.Valor;
+                        else despPend += l.Valor;
+                    }
+                }
+
+                var margemReal = recPagas - despPagas;
+                var margemProj = (recPagas + recPend) - (despPagas + despPend);
+                decimal? pct = recPagas > 0 ? Math.Round((margemReal / recPagas) * 100m, 1) : null;
+
+                return new RentabilidadeProcesso(
+                    NumeroProcesso: g.Key,
+                    ReceitasPagas: recPagas,
+                    ReceitasPendentes: recPend,
+                    DespesasPagas: despPagas,
+                    DespesasPendentes: despPend,
+                    MargemRealizada: margemReal,
+                    MargemProjetada: margemProj,
+                    PercentualMargemRealizada: pct,
+                    TotalLancamentos: g.Count());
+            })
+            .OrderByDescending(r => r.MargemRealizada)
+            .ToList();
     }
 
     private static ContatoComercial MapContato(SqliteDataReader r) => new(
