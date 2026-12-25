@@ -3,7 +3,8 @@ import {
   classificarDotEvento,
   gerarGradeMensal,
   gerarIcsEventoReal,
-  normalizarPrazoParaIso
+  normalizarPrazoParaIso,
+  obterFeriadoOuRecesso
 } from './agenda-calendario.utils';
 
 describe('agenda-calendario.utils', () => {
@@ -45,5 +46,12 @@ describe('agenda-calendario.utils', () => {
     expect(ics).toContain('DTEND;VALUE=DATE:20261229');
     expect(ics).toContain('TRIGGER:-P2D');
     expect(ics).toContain('TRIGGER:-P1D');
+  });
+
+  it('identifica feriados nacionais e recesso forense Art. 220 CPC', () => {
+    expect(obterFeriadoOuRecesso('2026-11-20')).toContain('Consciência Negra');
+    expect(obterFeriadoOuRecesso('2026-12-22')).toContain('Art. 220 CPC');
+    expect(obterFeriadoOuRecesso('2027-01-10')).toContain('Art. 220 CPC');
+    expect(obterFeriadoOuRecesso('2026-06-15')).toBeNull();
   });
 });

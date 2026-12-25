@@ -14,8 +14,28 @@ export interface DiaCalendarioAgenda<T extends EventoAgendaMinimo = EventoAgenda
   dia: number;
   doMesAtual: boolean;
   ehHoje: boolean;
+  feriadoLabel?: string | null;
   eventos: T[];
   dots: DotCategoria[];
+}
+
+const FERIADOS_NACIONAIS_FIXOS: Record<string, string> = {
+  '01-01': 'Confraternização Universal',
+  '04-21': 'Tiradentes',
+  '05-01': 'Dia do Trabalho',
+  '09-07': 'Independência do Brasil',
+  '10-12': 'Nossa Sra. Aparecida',
+  '11-02': 'Finados',
+  '11-15': 'Proclamação da República',
+  '11-20': 'Consciência Negra (Lei 14.759/23)',
+  '12-25': 'Natal'
+};
+
+export function obterFeriadoOuRecesso(iso: string): string | null {
+  const mmdd = iso.slice(5, 10);
+  if (FERIADOS_NACIONAIS_FIXOS[mmdd]) return FERIADOS_NACIONAIS_FIXOS[mmdd];
+  if (mmdd >= '12-20' || mmdd <= '01-20') return 'Recesso Forense (Art. 220 CPC)';
+  return null;
 }
 
 export function normalizarPrazoParaIso(raw: string): string | null {
@@ -69,6 +89,7 @@ export function gerarGradeMensal<T extends EventoAgendaMinimo>(
       dia: cursor.getUTCDate(),
       doMesAtual: cursor.getUTCMonth() === mesZeroIndexed,
       ehHoje: iso === hojeIso,
+      feriadoLabel: obterFeriadoOuRecesso(iso),
       eventos: evs,
       dots: cats
     });

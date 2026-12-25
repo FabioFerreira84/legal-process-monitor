@@ -61,46 +61,6 @@ import {
           <div class="gestao-error">{{ erro() }}</div>
         }
 
-        @if (rentabilidade().length > 0) {
-          <div class="rent-block">
-            <h3 class="rent-title">Rentabilidade por Processo (Margem Real)</h3>
-            <div class="gestao-table-wrap">
-              <table class="gestao-table">
-                <thead>
-                  <tr>
-                    <th>Processo CNJ</th>
-                    <th>Receitas</th>
-                    <th>Custas / Desp.</th>
-                    <th>Margem Real</th>
-                    <th>Margem %</th>
-                    <th>Projetada</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (p of rentabilidade(); track p.numeroProcesso) {
-                    <tr>
-                      <td data-label="Processo CNJ" class="mono"><strong>{{ p.numeroProcesso }}</strong></td>
-                      <td data-label="Receitas" class="mono">{{ p.receitasPagas | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</td>
-                      <td data-label="Custas / Desp." class="mono">{{ p.despesasPagas | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</td>
-                      <td data-label="Margem Real" class="mono">
-                        <strong [style.color]="p.margemRealizada >= 0 ? '#34d399' : '#f87171'">
-                          {{ p.margemRealizada | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}
-                        </strong>
-                      </td>
-                      <td data-label="Margem %">
-                        <span class="badge" [class.cli]="(p.percentualMargemRealizada ?? 0) >= 0" [class.forn]="(p.percentualMargemRealizada ?? 0) < 0">
-                          {{ p.percentualMargemRealizada !== null && p.percentualMargemRealizada !== undefined ? (p.percentualMargemRealizada + '%') : '—' }}
-                        </span>
-                      </td>
-                      <td data-label="Projetada" class="mono">{{ p.margemProjetada | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-          </div>
-        }
-
         <div class="gestao-table-wrap">
           <table class="gestao-table">
             <thead>
@@ -145,6 +105,9 @@ import {
             <p class="gestao-sub">Honorários, custas e despesas vinculadas a Clientes, Fornecedores e Processos CNJ.</p>
           </div>
           <div class="filtro-pills">
+            <button type="button" [class.active]="filtroLanc() === 'todos'" (click)="filtroLanc.set('todos')">Todos ({{ lancamentos().length }})</button>
+            <button type="button" [class.active]="filtroLanc() === 'pendentes'" (click)="filtroLanc.set('pendentes')">Pendentes</button>
+            <button type="button" [class.active]="filtroLanc() === 'pagos'" (click)="filtroLanc.set('pagos')">Pagos</button>
             <button class="btn-export" type="button" (click)="exportarFinanceiroExcel()" [disabled]="exportando()">Baixar Planilha (.xlsx)</button>
             <button class="btn-refresh" (click)="carregarTudo()">Atualizar</button>
           </div>
@@ -197,46 +160,6 @@ import {
           <div class="gestao-error">{{ erro() }}</div>
         }
 
-        @if (rentabilidade().length > 0) {
-          <div class="rent-block">
-            <h3 class="rent-title">Rentabilidade por Processo (Margem Real)</h3>
-            <div class="gestao-table-wrap">
-              <table class="gestao-table">
-                <thead>
-                  <tr>
-                    <th>Processo CNJ</th>
-                    <th>Receitas</th>
-                    <th>Custas / Desp.</th>
-                    <th>Margem Real</th>
-                    <th>Margem %</th>
-                    <th>Projetada</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (p of rentabilidade(); track p.numeroProcesso) {
-                    <tr>
-                      <td data-label="Processo CNJ" class="mono"><strong>{{ p.numeroProcesso }}</strong></td>
-                      <td data-label="Receitas" class="mono">{{ p.receitasPagas | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</td>
-                      <td data-label="Custas / Desp." class="mono">{{ p.despesasPagas | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</td>
-                      <td data-label="Margem Real" class="mono">
-                        <strong [style.color]="p.margemRealizada >= 0 ? '#34d399' : '#f87171'">
-                          {{ p.margemRealizada | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}
-                        </strong>
-                      </td>
-                      <td data-label="Margem %">
-                        <span class="badge" [class.cli]="(p.percentualMargemRealizada ?? 0) >= 0" [class.forn]="(p.percentualMargemRealizada ?? 0) < 0">
-                          {{ p.percentualMargemRealizada !== null && p.percentualMargemRealizada !== undefined ? (p.percentualMargemRealizada + '%') : '—' }}
-                        </span>
-                      </td>
-                      <td data-label="Projetada" class="mono">{{ p.margemProjetada | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-          </div>
-        }
-
         <div class="gestao-table-wrap">
           <table class="gestao-table">
             <thead>
@@ -251,7 +174,7 @@ import {
               </tr>
             </thead>
             <tbody>
-              @for (l of lancamentos(); track l.id) {
+              @for (l of lancamentosFiltrados(); track l.id) {
                 <tr>
                   <td data-label="Tipo">
                     <span class="badge" [class.cli]="l.tipo === 0" [class.forn]="l.tipo === 1">
@@ -268,6 +191,9 @@ import {
                   </td>
                   <td data-label="Valor" class="mono"><strong>{{ l.valor | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</strong></td>
                   <td class="actions-cell" data-label="Ação">
+                    @if (l.status === 0) {
+                      <button class="btn-pay" type="button" (click)="marcarLancamentoPago(l)">Dar baixa</button>
+                    }
                     <button class="btn-del" (click)="removerLancamento(l.id)">Remover</button>
                   </td>
                 </tr>
@@ -301,6 +227,7 @@ import {
     .btn-lookup { padding: 0.4rem 0.55rem; border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.3); background: #161d2b; color: #e2e8f0; font-size: 0.72rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
     .btn-lookup:disabled { opacity: 0.6; cursor: not-allowed; }
     .btn-lgpd { padding: 0.22rem 0.5rem; margin-right: 0.35rem; border-radius: 6px; border: 1px solid rgba(201, 162, 75, 0.38); background: transparent; color: #e5c982; font-size: 0.72rem; cursor: pointer; }
+    .btn-pay { padding: 0.22rem 0.5rem; margin-right: 0.35rem; border-radius: 6px; border: 1px solid rgba(16, 185, 129, 0.45); background: rgba(16, 185, 129, 0.12); color: #6ee7b7; font-size: 0.72rem; font-weight: 600; cursor: pointer; }
     .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; }
     .kpi-card { padding: 0.85rem 1rem; border-radius: 10px; background: #0c0f16; border: 1px solid rgba(255, 255, 255, 0.08); display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
     .kpi-label { font-size: 0.72rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.04em; }
@@ -360,6 +287,13 @@ export class GestaoPanelComponent implements OnInit, OnChanges {
   readonly resumo = signal<ResumoFinanceiroEscritorio | null>(null);
   readonly rentabilidade = signal<RentabilidadeProcesso[]>([]);
   readonly filtroTipo = signal<'todos' | 'clientes' | 'fornecedores'>('todos');
+  readonly filtroLanc = signal<'todos' | 'pendentes' | 'pagos'>('todos');
+  readonly lancamentosFiltrados = computed(() => {
+    const f = this.filtroLanc();
+    if (f === 'pendentes') return this.lancamentos().filter(l => l.status === 0);
+    if (f === 'pagos') return this.lancamentos().filter(l => l.status === 1);
+    return this.lancamentos();
+  });
   readonly salvando = signal(false);
   readonly erro = signal<string | null>(null);
 
@@ -491,6 +425,22 @@ export class GestaoPanelComponent implements OnInit, OnChanges {
         this.erro.set(err?.error?.detail || 'Erro ao salvar lançamento.');
         this.salvando.set(false);
       }
+    });
+  }
+
+  marcarLancamentoPago(l: LancamentoFinanceiro): void {
+    this.processoService.salvarLancamento(this.tenantId, {
+      id: l.id,
+      tipo: l.tipo,
+      status: 1,
+      descricao: l.descricao,
+      valor: l.valor,
+      dataVencimentoIso: l.dataVencimento,
+      contatoId: l.contatoId || null,
+      numeroProcesso: l.numeroProcesso || null
+    }).subscribe({
+      next: () => this.carregarTudo(),
+      error: () => this.erro.set('Erro ao dar baixa no lançamento.')
     });
   }
 
