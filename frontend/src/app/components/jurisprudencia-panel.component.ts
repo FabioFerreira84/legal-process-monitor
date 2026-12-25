@@ -39,7 +39,11 @@ interface ResultadoBuscaJurisprudencia {
 
       <form class="jur-form" (ngSubmit)="buscar()">
         <input type="text" [(ngModel)]="termo" name="termo" placeholder="Ex.: prescrição intercorrente, dano moral, tutela de urgência..." required />
-        <select [(ngModel)]="tribunal" name="tribunal">
+        <select [(ngModel)]="fonte" name="fonte" (ngModelChange)="aoMudarFonte($event)">
+          <option value="DJEN">Fonte: DJEN (CNJ)</option>
+          <option value="STJ">Fonte: STJ Oficial</option>
+        </select>
+        <select [(ngModel)]="tribunal" name="tribunal" [disabled]="fonte === 'STJ'">
           <option value="">Todos os tribunais</option>
           <option value="STJ">STJ</option>
           <option value="TJSP">TJSP</option>
@@ -121,11 +125,18 @@ export class JurisprudenciaPanelComponent {
       : 'https://legal-process-monitor-api.onrender.com/api';
 
   termo = '';
+  fonte: 'DJEN' | 'STJ' = 'STJ';
   tribunal = 'STJ';
 
   readonly carregando = signal(false);
   readonly erro = signal<string | null>(null);
   readonly resultado = signal<ResultadoBuscaJurisprudencia | null>(null);
+
+  aoMudarFonte(novaFonte: 'DJEN' | 'STJ'): void {
+    if (novaFonte === 'STJ') {
+      this.tribunal = 'STJ';
+    }
+  }
 
   buscar(): void {
     const q = this.termo.trim();
@@ -137,7 +148,7 @@ export class JurisprudenciaPanelComponent {
     this.carregando.set(true);
     this.erro.set(null);
 
-    const params = new URLSearchParams({ termo: q, limite: '10' });
+    const params = new URLSearchParams({ termo: q, limite: '10', fonte: this.fonte });
     if (this.tribunal) params.set('tribunal', this.tribunal);
 
     this.http.get<ResultadoBuscaJurisprudencia>(`${this.baseUrl}/jurisprudencia/buscar?${params.toString()}`).subscribe({
