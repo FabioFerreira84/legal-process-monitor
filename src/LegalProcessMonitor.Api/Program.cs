@@ -13,6 +13,7 @@ using LegalProcessMonitor.Infrastructure.Connectors.Djen;
 using LegalProcessMonitor.Infrastructure.Connectors.Esaj;
 using LegalProcessMonitor.Infrastructure.Connectors.Inteligencia;
 using LegalProcessMonitor.Infrastructure.Connectors.Jurisprudencia;
+using LegalProcessMonitor.Infrastructure.Connectors.Resilience;
 using LegalProcessMonitor.Infrastructure.Connectors.Rj;
 using LegalProcessMonitor.Infrastructure.Documents;
 using LegalProcessMonitor.Infrastructure.Repositories;
@@ -129,7 +130,10 @@ builder.Services.AddHttpClient<IDjenComunicacaoConnector, DjenComunicacaoConnect
     client.DefaultRequestHeaders.Add("Accept", "application/json");
     client.DefaultRequestHeaders.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36");
     client.DefaultRequestHeaders.Add("Accept-Language", "pt-BR,pt;q=0.9,en-US;q=0.8,en;q=0.7");
-});
+}).AddHttpMessageHandler(sp => new ResilientOutboundHandler(
+    maxConcurrency: 4,
+    maxRetries: 2,
+    logger: sp.GetService<ILogger<ResilientOutboundHandler>>()));
 builder.Services.AddHttpClient<IRjTribunaisScraper, RjTribunaisScraper>(client =>
 {
     client.Timeout = TimeSpan.FromSeconds(15);
@@ -152,7 +156,10 @@ builder.Services.AddHttpClient<IJurisprudenciaConnector, DjenJurisprudenciaConne
 {
     client.Timeout = TimeSpan.FromSeconds(15);
     client.DefaultRequestHeaders.Add("Accept", "application/json");
-});
+}).AddHttpMessageHandler(sp => new ResilientOutboundHandler(
+    maxConcurrency: 3,
+    maxRetries: 2,
+    logger: sp.GetService<ILogger<ResilientOutboundHandler>>()));
 
 // Persistência Relacional Multi-Tenant em SQLite (Modo WAL)
 var sqlitePath = builder.Configuration["Sqlite:DatabasePath"]
@@ -178,6 +185,8 @@ builder.Services.AddSingleton<IApiKeyRepository>(_ =>
     new SqliteApiKeyRepository(sqliteConnString));
 builder.Services.AddSingleton<ITpuCatalogRepository>(_ =>
     new SqliteTpuCatalogRepository(sqliteConnString));
+builder.Services.AddSingleton<IConectorCacheRepository>(_ =>
+    new SqliteConectorCacheRepository(sqliteConnString));
 
 // Configuração de Persistência de Processos (MongoDB com Fallback Relacional Durável em SQLite)
 var activeStorageMode = "SQLite-WAL";
