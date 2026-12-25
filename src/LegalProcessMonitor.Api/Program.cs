@@ -212,6 +212,8 @@ builder.Services.AddSingleton<IPreferenciasUsuarioRepository>(_ =>
     new SqlitePreferenciasUsuarioRepository(sqliteConnString));
 builder.Services.AddSingleton<IProcessoTagRepository>(_ =>
     new SqliteProcessoTagRepository(sqliteConnString));
+builder.Services.AddSingleton<IAtividadeWorkspaceRepository>(_ =>
+    new SqliteAtividadeWorkspaceRepository(sqliteConnString));
 
 // Configuração de Persistência de Processos (MongoDB com Fallback Relacional Durável em SQLite)
 var activeStorageMode = "SQLite-WAL";
