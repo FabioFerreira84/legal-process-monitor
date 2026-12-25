@@ -653,6 +653,29 @@ export class ProcessoService {
     return this.http.get(url, { responseType: 'blob' });
   }
 
+  obterPreferenciasUsuario(tenantId: string): Observable<{
+    telaInicial: string;
+    ordemMenuSidebar: string[];
+    itensMenuOcultos: string[];
+  }> {
+    return this.http.get<{
+      telaInicial: string;
+      ordemMenuSidebar: string[];
+      itensMenuOcultos: string[];
+    }>(`${this.baseUrl}/preferencias`, this.headersTenant(tenantId));
+  }
+
+  salvarPreferenciasUsuario(
+    tenantId: string,
+    payload: { telaInicial: string; ordemMenuSidebar: string[]; itensMenuOcultos: string[] }
+  ): Observable<{ telaInicial: string; ordemMenuSidebar: string[]; itensMenuOcultos: string[] }> {
+    return this.http.put<{ telaInicial: string; ordemMenuSidebar: string[]; itensMenuOcultos: string[] }>(
+      `${this.baseUrl}/preferencias`,
+      payload,
+      this.headersTenant(tenantId)
+    );
+  }
+
   listarContatos(tenantId: string, tipo?: TipoContatoComercial): Observable<ContatoComercial[]> {
     const q = tipo !== undefined ? `?tipo=${tipo}` : '';
     return this.http.get<ContatoComercial[]>(`${this.baseUrl}/gestao/contatos${q}`, this.headersTenant(tenantId));
