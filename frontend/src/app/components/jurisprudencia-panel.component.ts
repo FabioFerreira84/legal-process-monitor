@@ -81,9 +81,19 @@ interface ResultadoBuscaJurisprudencia {
               </div>
               <div class="jur-proc lex-tabular">{{ item.numeroProcesso }} · {{ item.orgaoJulgador }}</div>
               <p class="jur-ementa">{{ item.ementaResumo }}</p>
-              @if (item.urlOficial) {
-                <a class="jur-link" [href]="item.urlOficial" target="_blank" rel="noopener">Ver publicação oficial ↗</a>
-              }
+              <div class="jur-card-actions">
+                @if (item.urlOficial) {
+                  <a class="jur-link" [href]="item.urlOficial" target="_blank" rel="noopener">Ver publicação oficial ↗</a>
+                }
+                <button
+                  type="button"
+                  class="jur-btn-save"
+                  (click)="salvarComoPrecedente(item)"
+                  [disabled]="salvosIds()[item.id]"
+                >
+                  {{ salvosIds()[item.id] ? 'Salvo no Banco de Teses' : 'Salvar como Precedente' }}
+                </button>
+              </div>
             </article>
           } @empty {
             @if (!r.aviso) {
@@ -113,8 +123,11 @@ interface ResultadoBuscaJurisprudencia {
     .jur-date { margin-left: auto; font-size: 0.72rem; color: #94a3b8; }
     .jur-proc { font-size: 0.74rem; color: #94a3b8; }
     .jur-ementa { margin: 0.15rem 0 0; font-size: 0.82rem; line-height: 1.45; color: #cbd5e1; }
-    .jur-link { align-self: flex-start; font-size: 0.76rem; color: #60a5fa; text-decoration: none; margin-top: 0.15rem; }
+    .jur-link { align-self: flex-start; font-size: 0.76rem; color: #60a5fa; text-decoration: none; }
     .jur-link:hover { text-decoration: underline; }
+    .jur-card-actions { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-top: 0.25rem; }
+    .jur-btn-save { padding: 0.24rem 0.65rem; border-radius: 6px; border: 1px solid rgba(201,162,75,0.45); background: rgba(201,162,75,0.1); color: #e5c982; font-size: 0.72rem; font-weight: 600; cursor: pointer; }
+    .jur-btn-save:disabled { opacity: 0.6; cursor: default; border-color: rgba(16,185,129,0.4); color: #6ee7b7; }
     .jur-empty { margin: 0; font-size: 0.8rem; color: #64748b; }
   `]
 })
@@ -129,6 +142,25 @@ export class JurisprudenciaPanelComponent {
   readonly carregando = signal(false);
   readonly erro = signal<string | null>(null);
   readonly resultado = signal<ResultadoBuscaJurisprudencia | null>(null);
+  readonly salvosIds = signal<Record<string, boolean>>({});
+
+  salvarComoPrecedente(item: ResultadoBuscaJurisprudencia['itens'][number]): void {
+    const tenant = (typeof localStorage !== 'undefined' ? localStorage.getItem('lex_tenant_ativo') : null) || 'escritorio-ferreira';
+    const payload = {
+      titulo: `${item.tribunal} — ${item.classe} (${item.numeroProcesso})`,
+      areaDireito: item.tribunal,
+      eventosGatilho: [item.classe, item.tribunal, this.termo.trim()].filter(Boolean),
+      fundamentacaoLegal: item.orgaoJulgador || item.tribunal,
+      precedenteChave: `${item.tribunal} — ${item.numeroProcesso}`,
+      modeloArgumentacao: item.ementaResumo
+    };
+    this.http.post(`${this.baseUrl}/workspaces/teses`, payload, {
+      headers: { 'X-Tenant-Id': tenant }
+    }).subscribe({
+      next: () => this.salvosIds.update(m => ({ ...m, [item.id]: true })),
+      error: () => this.erro.set('Não foi possível salvar o precedente no Banco de Teses.')
+    });
+  }
 
   aoMudarFonte(novaFonte: 'DJEN' | 'STJ'): void {
     if (novaFonte === 'STJ') {
