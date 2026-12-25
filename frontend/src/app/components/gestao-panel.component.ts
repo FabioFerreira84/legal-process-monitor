@@ -29,7 +29,7 @@ import {
             <button [class.active]="filtroTipo() === 'todos'" (click)="filtroTipo.set('todos')">Todos ({{ contatos().length }})</button>
             <button [class.active]="filtroTipo() === 'clientes'" (click)="filtroTipo.set('clientes')">Clientes ({{ totalClientes() }})</button>
             <button [class.active]="filtroTipo() === 'fornecedores'" (click)="filtroTipo.set('fornecedores')">Fornecedores ({{ totalFornecedores() }})</button>
-            <button class="btn-export" type="button" (click)="exportarContatosExcel()" [disabled]="exportando()">Exportar Excel</button>
+            <button class="btn-export" type="button" (click)="exportarContatosExcel()" [disabled]="exportando()">Baixar Planilha (.xlsx)</button>
           </div>
         </div>
 
@@ -126,7 +126,7 @@ import {
                   <td data-label="Contato">{{ c.email || c.telefone || '—' }}</td>
                   <td data-label="Processo CNJ" class="mono">{{ c.numeroProcessoPrincipal || '—' }}</td>
                   <td class="actions-cell" data-label="Ação">
-                    <button class="btn-lgpd" type="button" (click)="exportarLgpd(c)" title="Exportar dados pessoais (LGPD Art. 18)">LGPD</button>
+                    <button class="btn-lgpd" type="button" (click)="exportarLgpd(c)" title="Baixar dados pessoais do cliente (LGPD Art. 18)">Dados LGPD</button>
                     <button class="btn-del" (click)="removerContato(c.id)" title="Remover">Remover</button>
                   </td>
                 </tr>
@@ -145,7 +145,7 @@ import {
             <p class="gestao-sub">Honorários, custas e despesas vinculadas a Clientes, Fornecedores e Processos CNJ.</p>
           </div>
           <div class="filtro-pills">
-            <button class="btn-export" type="button" (click)="exportarFinanceiroExcel()" [disabled]="exportando()">Exportar Excel</button>
+            <button class="btn-export" type="button" (click)="exportarFinanceiroExcel()" [disabled]="exportando()">Baixar Planilha (.xlsx)</button>
             <button class="btn-refresh" (click)="carregarTudo()">Atualizar</button>
           </div>
         </div>

@@ -2,11 +2,12 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { StatusTarefaColuna, TarefaProcessual } from '../models/processo.model';
+import { AgendaCalendarioComponent } from './agenda-calendario.component';
 
 @Component({
   selector: 'app-kanban-panel',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, AgendaCalendarioComponent],
   template: `
     <div class="inteligencia-tab-content animate-fade-in">
       <div class="legal-card-ai">
@@ -21,10 +22,20 @@ import { StatusTarefaColuna, TarefaProcessual } from '../models/processo.model';
               <span class="subtitle">Fluxo isolado por escritório ({{ tenantId }}) em SQLite WAL: Intimação → Elaboração → Revisão → Protocolado</span>
             </div>
           </div>
-          <button type="button" class="kb-btn-import" (click)="importarPrazo.emit()">
-            + Importar Prazo Atual da Calculadora
-          </button>
+          <div class="kb-head-actions">
+            <div class="kb-view-toggle" role="tablist" aria-label="Alternar visualização">
+              <button type="button" [class.active]="visao === 'quadro'" (click)="visao = 'quadro'">Quadro</button>
+              <button type="button" [class.active]="visao === 'agenda'" (click)="visao = 'agenda'">Agenda</button>
+            </div>
+            <button type="button" class="kb-btn-import" (click)="importarPrazo.emit()">
+              + Importar Prazo da Calculadora
+            </button>
+          </div>
         </div>
+
+        @if (visao === 'agenda') {
+          <app-agenda-calendario [tarefas]="todasTarefas()" />
+        } @else {
 
         <div class="kb-create-bar">
           <input
@@ -144,10 +155,15 @@ import { StatusTarefaColuna, TarefaProcessual } from '../models/processo.model';
             }
           </section>
         </div>
+        }
       </div>
     </div>
   `,
   styles: [`
+    .kb-head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.55rem; }
+    .kb-view-toggle { display: inline-flex; padding: 3px; border-radius: 9px; background: #090b10; border: 1px solid rgba(255,255,255,0.12); }
+    .kb-view-toggle button { padding: 5px 12px; border-radius: 6px; border: none; background: transparent; color: #94a3b8; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+    .kb-view-toggle button.active { background: rgba(201,162,75,0.18); color: #e5c982; }
     .kb-btn-import { padding: 8px 14px; border-radius: 8px; background: #2563eb; border: none; color: #fff; font-size: 0.82rem; font-weight: 600; cursor: pointer; }
     .kb-create-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; padding: 12px; border-radius: 10px; background: rgba(15,23,42,0.7); border: 1px solid rgba(255,255,255,0.08); }
     .kb-input { flex: 1; min-width: 170px; padding: 8px 12px; border-radius: 6px; background: #0f172a; border: 1px solid rgba(255,255,255,0.16); color: #f8fafc; font-size: 0.84rem; }
@@ -201,4 +217,10 @@ export class KanbanPanelComponent {
   @Output() remover = new EventEmitter<string>();
   @Output() mover = new EventEmitter<{ tarefa: TarefaProcessual; coluna: StatusTarefaColuna }>();
   @Output() protocoloChange = new EventEmitter<{ tarefaId: string; valor: string }>();
+
+  visao: 'quadro' | 'agenda' = 'quadro';
+
+  todasTarefas(): TarefaProcessual[] {
+    return [...this.intimacao, ...this.elaboracao, ...this.revisao, ...this.protocolado];
+  }
 }

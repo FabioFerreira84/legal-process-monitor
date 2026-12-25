@@ -143,7 +143,7 @@ interface RegraAlertaDjen {
         </div>
 
         <div class="sec-section">
-          <h3>Status Links sem senha (Legal CX)</h3>
+          <h3>Links de Acompanhamento (Cliente)</h3>
           <form class="grid-form" (ngSubmit)="criarStatusLink()">
             <input type="text" [(ngModel)]="slProcesso" name="slProc" placeholder="Número CNJ *" required />
             <input type="text" [(ngModel)]="slStatus" name="slStatus" placeholder="Situação atual *" required />
@@ -180,7 +180,7 @@ interface RegraAlertaDjen {
         </div>
         <div class="sec-section">
           <div class="sec-row-head">
-            <h3>Backup SQLite (Consistência Online & SHA-256)</h3>
+            <h3>Backup do Escritório (Cópia de Segurança)</h3>
             <button class="btn-solid" type="button" (click)="executarBackupSqlite()" [disabled]="gerandoBackup()">
               {{ gerandoBackup() ? 'Gerando backup...' : 'Executar Backup agora' }}
             </button>
@@ -197,7 +197,7 @@ interface RegraAlertaDjen {
         </div>
 
         <div class="sec-section">
-          <h3>Regras de Alerta DJEN (Palavras-chave)</h3>
+          <h3>Alertas de Publicações (Palavras-chave DJEN)</h3>
           <form class="grid-form" (ngSubmit)="criarRegraAlerta()">
             <input type="text" [(ngModel)]="novaRegraPalavra" name="regraPalavra" placeholder="Ex.: liminar, bloqueio, penhora..." required />
             <input type="text" [(ngModel)]="novaRegraTribunal" name="regraTrib" placeholder="Tribunal (opcional, ex.: TJSP)" />
@@ -219,7 +219,7 @@ interface RegraAlertaDjen {
         </div>
 
         <div class="sec-section">
-          <h3>Feed de Atividades (Append-Only)</h3>
+          <h3>Histórico de Ações do Escritório</h3>
           <div class="list-rows">
             @for (ev of atividades(); track ev.id) {
               <div class="row-item">

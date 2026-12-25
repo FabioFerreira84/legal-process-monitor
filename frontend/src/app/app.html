@@ -477,9 +477,6 @@
               <button class="action-btn-print" (click)="exportarDossieWordApi()" [disabled]="exportandoWord()" title="Gerar Dossiê editável em Word (.docx)">
                 <span>{{ exportandoWord() ? 'Gerando Word...' : 'Baixar Word (.docx)' }}</span>
               </button>
-              <button class="action-btn-print" (click)="exportarPrazoIcsApi()" [disabled]="exportandoIcs()" title="Exportar prazo fatal para Google/Outlook/Apple Calendar (.ics com alertas D-2 e D-1)">
-                <span>{{ exportandoIcs() ? 'Gerando .ics...' : 'Baixar Prazo (.ics)' }}</span>
-              </button>
               <button class="action-btn-print" (click)="imprimirCapa()" title="Imprimir Capa do Processo em PDF">
                 <svg viewBox="0 0 24 24" width="15" height="15" stroke="currentColor" fill="none" stroke-width="2">
                   <polyline points="6 9 6 2 18 2 18 9"></polyline>

@@ -110,7 +110,6 @@ export class App implements OnInit {
   alertaExportacao = signal<{ tipo: 'ok' | 'erro'; texto: string } | null>(null);
   exportandoPdf = signal(false);
   exportandoWord = signal(false);
-  exportandoIcs = signal(false);
   private aguardandoAtalhoG = false;
   private timerAtalhoG: ReturnType<typeof setTimeout> | null = null;
   processoAtual = signal<Processo | null>(null);
@@ -1181,41 +1180,7 @@ export class App implements OnInit {
       });
   }
 
-  exportarPrazoIcsApi(): void {
-    const proc = this.processoAtual();
-    if (!proc || this.exportandoIcs()) return;
-
-    this.exportandoIcs.set(true);
-    this.alertaExportacao.set(null);
-
-    this.processoService
-      .baixarPrazoIcsBlob(proc.numeroCnjFormatado, {
-        diasUteis: 15,
-        tribunal: proc.tribunal,
-        classe: proc.classe,
-        orgaoJulgador: proc.orgaoJulgador,
-        prazoEmDobro: this.prazoEmDobroAtivo()
-      })
-      .subscribe({
-        next: blob => {
-          const objectUrl = URL.createObjectURL(blob);
-          const link = document.createElement('a');
-          const safeCnj = proc.numeroCnjFormatado.replace(/[^0-9.-]/g, '');
-          link.href = objectUrl;
-          link.download = `prazo-${safeCnj || 'processo'}.ics`;
-          document.body.appendChild(link);
-          link.click();
-          document.body.removeChild(link);
-          setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
-          this.exportandoIcs.set(false);
-          this.alertaExportacao.set({ tipo: 'ok', texto: `Calendário gerado: prazo-${safeCnj || 'processo'}.ics` });
-        },
-        error: () => {
-          this.alertaExportacao.set({ tipo: 'erro', texto: 'Falha ao gerar o evento .ics. Tente novamente.' });
-          this.exportandoIcs.set(false);
-        }
-      });
-  }
+  // Exportação .ics movida para a Agenda Forense (dentro de Prazos), onde há data fatal real.
 
   // Tags por processo extraídas para DossieTagsBarComponent (PR #38)
 
