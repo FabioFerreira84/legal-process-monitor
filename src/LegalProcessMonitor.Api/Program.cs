@@ -12,6 +12,7 @@ using LegalProcessMonitor.Infrastructure.Connectors.DataJud;
 using LegalProcessMonitor.Infrastructure.Connectors.Djen;
 using LegalProcessMonitor.Infrastructure.Connectors.Esaj;
 using LegalProcessMonitor.Infrastructure.Connectors.Inteligencia;
+using LegalProcessMonitor.Infrastructure.Connectors.Jurisprudencia;
 using LegalProcessMonitor.Infrastructure.Connectors.Rj;
 using LegalProcessMonitor.Infrastructure.Documents;
 using LegalProcessMonitor.Infrastructure.Repositories;
@@ -146,6 +147,11 @@ builder.Services.AddHttpClient<IInteligenciaPublicaConnector, InteligenciaPublic
 builder.Services.AddHttpClient<IWebhookAlertDispatcher, WebhookAlertDispatcher>(client =>
 {
     client.Timeout = TimeSpan.FromSeconds(8);
+});
+builder.Services.AddHttpClient<IJurisprudenciaConnector, DjenJurisprudenciaConnector>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(15);
+    client.DefaultRequestHeaders.Add("Accept", "application/json");
 });
 
 // Persistência Relacional Multi-Tenant em SQLite (Modo WAL)
