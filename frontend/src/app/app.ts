@@ -6,6 +6,7 @@ import { ProcessoService } from './services/processo.service';
 import { AuthService } from './services/auth.service';
 import { LegalOpsRealtimeService } from './services/legalops-realtime.service';
 import { GestaoPanelComponent } from './components/gestao-panel.component';
+import { SecurityPlatformPanelComponent } from './components/security-platform-panel.component';
 import {
   Processo,
   DocumentoProcessual,
@@ -54,7 +55,7 @@ export interface CnjDecodificado {
 @Component({
   selector: 'app-workspace',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, GestaoPanelComponent],
+  imports: [CommonModule, FormsModule, RouterLink, GestaoPanelComponent, SecurityPlatformPanelComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss'
 })
@@ -97,7 +98,13 @@ export class App implements OnInit {
   erro = signal<string | null>(null);
   processoAtual = signal<Processo | null>(null);
   advogadoCarteira = signal<AdvogadoCarteira | null>(null);
-  abaAtiva = signal<'capa' | 'documentos' | 'timeline' | 'inteligencia' | 'kanban' | 'teses' | 'contatos' | 'financeiro' | 'dados'>('capa');
+  abaAtiva = signal<'capa' | 'documentos' | 'timeline' | 'inteligencia' | 'kanban' | 'teses' | 'contatos' | 'financeiro' | 'seguranca' | 'dados'>('capa');
+
+  abrirInbox(): void {
+    this.radarDjenPainelAberto.set(true);
+    this.watchlistPainelAberto.set(false);
+    this.fecharMenuMobile();
+  }
   filtroTextoTimeline = signal('');
   copiado = signal(false);
   whatsappCopiado = signal(false);

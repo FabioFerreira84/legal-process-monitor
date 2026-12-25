@@ -48,17 +48,27 @@
         @if (!sidebarColapsada()) { <span>Dossiê</span> }
       </button>
 
-      <button [class.active]="radarDjenPainelAberto()" (click)="radarDjenPainelAberto.set(!radarDjenPainelAberto()); fecharMenuMobile()">
-        <svg class="nav-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12a10 10 0 0 1 18-6"/><path d="M5 12a7 7 0 0 1 12.6-4.2"/><circle cx="12" cy="12" r="2"/></svg>
+      <button [class.active]="radarDjenPainelAberto() || watchlistPainelAberto()" (click)="abrirInbox()">
+        <svg class="nav-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
         @if (!sidebarColapsada()) {
-          <span>Radar DJEN</span>
-          @if (itensRadar().length > 0) { <span class="sb-badge">{{ itensRadar().length }}</span> }
+          <span>Inbox</span>
+          @if ((itensRadar().length + watchlist().length) > 0) {
+            <span class="sb-badge">{{ itensRadar().length + watchlist().length }}</span>
+          }
+        }
+      </button>
+
+      <button [class.active]="abaAtiva() === 'kanban'" (click)="abaAtiva.set('kanban'); radarDjenPainelAberto.set(false); watchlistPainelAberto.set(false); fecharMenuMobile()">
+        <svg class="nav-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="6" height="18" rx="1"/><rect x="11" y="3" width="6" height="12" rx="1"/></svg>
+        @if (!sidebarColapsada()) {
+          <span>Prazos</span>
+          @if (tarefasKanban().length > 0) { <span class="sb-badge">{{ tarefasKanban().length }}</span> }
         }
       </button>
 
       <button [class.active]="abaAtiva() === 'contatos'" (click)="abaAtiva.set('contatos'); radarDjenPainelAberto.set(false); watchlistPainelAberto.set(false); fecharMenuMobile()">
         <svg class="nav-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-        @if (!sidebarColapsada()) { <span>Clientes & Forn.</span> }
+        @if (!sidebarColapsada()) { <span>Contatos</span> }
       </button>
 
       <button [class.active]="abaAtiva() === 'financeiro'" (click)="abaAtiva.set('financeiro'); radarDjenPainelAberto.set(false); watchlistPainelAberto.set(false); fecharMenuMobile()">
@@ -66,32 +76,22 @@
         @if (!sidebarColapsada()) { <span>Financeiro</span> }
       </button>
 
-      <button [class.active]="abaAtiva() === 'kanban'" (click)="abaAtiva.set('kanban'); radarDjenPainelAberto.set(false); watchlistPainelAberto.set(false); fecharMenuMobile()">
-        <svg class="nav-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="6" height="18" rx="1"/><rect x="11" y="3" width="6" height="12" rx="1"/></svg>
-        @if (!sidebarColapsada()) {
-          <span>Kanban</span>
-          @if (tarefasKanban().length > 0) { <span class="sb-badge">{{ tarefasKanban().length }}</span> }
-        }
-      </button>
-
       <button [class.active]="abaAtiva() === 'teses'" (click)="abaAtiva.set('teses'); radarDjenPainelAberto.set(false); watchlistPainelAberto.set(false); fecharMenuMobile()">
         <svg class="nav-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M5 7h14"/><path d="M5 7l-3 7h6l-3-7z"/><path d="M19 7l-3 7h6l-3-7z"/><path d="M8 21h8"/></svg>
         @if (!sidebarColapsada()) {
-          <span>Teses</span>
+          <span>Base & IA</span>
           @if (tesesJuridicas().length > 0) { <span class="sb-badge">{{ tesesJuridicas().length }}</span> }
-        }
-      </button>
-
-      <button [class.active]="watchlistPainelAberto()" (click)="watchlistPainelAberto.set(!watchlistPainelAberto()); fecharMenuMobile()">
-        <svg class="nav-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
-        @if (!sidebarColapsada()) {
-          <span>Watchlist</span>
-          @if (watchlist().length > 0) { <span class="sb-badge">{{ watchlist().length }}</span> }
         }
       </button>
     </nav>
 
     <div class="sidebar-footer">
+      <button class="sidebar-auth-btn" [class.active]="abaAtiva() === 'seguranca'" (click)="abaAtiva.set('seguranca'); radarDjenPainelAberto.set(false); watchlistPainelAberto.set(false); fecharMenuMobile()" title="API Keys e Status Links">
+        <svg class="nav-svg" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        @if (!sidebarColapsada()) {
+          <span>API & Segurança</span>
+        }
+      </button>
       @if (auth.autenticado()) {
         <button class="sidebar-auth-btn" (click)="auth.logout()" title="Encerrar sessão JWT">
           <svg class="nav-svg" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
@@ -164,6 +164,23 @@
           [modo]="abaAtiva() === 'contatos' ? 'contatos' : 'financeiro'"
           [tenantId]="tenantIdAtivo()"
           [processoCnjSugerido]="processoAtual()?.numeroCnjFormatado || numeroProcessoInput()"
+        />
+      </section>
+    }
+    @if (abaAtiva() === 'seguranca') {
+      <section class="gestao-view-wrap">
+        <app-security-platform-panel
+          modo="seguranca"
+          [tenantId]="tenantIdAtivo()"
+          [processoCnjSugerido]="processoAtual()?.numeroCnjFormatado || numeroProcessoInput()"
+        />
+      </section>
+    }
+    @if (abaAtiva() === 'teses') {
+      <section class="gestao-view-wrap">
+        <app-security-platform-panel
+          modo="assistente"
+          [tenantId]="tenantIdAtivo()"
         />
       </section>
     }
