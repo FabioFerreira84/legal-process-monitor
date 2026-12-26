@@ -148,8 +148,10 @@ html[data-theme="paper"] {
   .search-hero.compact-hero {
     background: transparent !important;
     box-shadow: none !important;
+    border-color: transparent !important;
 
-    .hero-title {
+    .hero-title,
+    h2.hero-title {
       color: var(--text-primary) !important;
       -webkit-text-fill-color: var(--text-primary) !important;
     }
@@ -167,12 +169,31 @@ html[data-theme="paper"] {
       color: var(--text-primary) !important;
       border-color: var(--accent-gold) !important;
     }
+
+    .mode-badge-new {
+      background: var(--bg-surface-elevated) !important;
+      border-color: var(--border-default) !important;
+      color: var(--text-secondary) !important;
+    }
+
+    .omnibox-main-input {
+      background: transparent !important;
+      border-color: transparent !important;
+      color: var(--text-primary) !important;
+    }
   }
 
-  .process-master-card .action-btn-primary {
+  .process-master-card .action-btn-primary,
+  .process-master-card .action-btn-primary span {
     background: #2563eb !important;
     border-color: #1d4ed8 !important;
     color: #ffffff !important;
+  }
+
+  .spotlight-trigger-btn .key-badge {
+    background: var(--bg-surface-elevated) !important;
+    border-color: var(--border-strong) !important;
+    color: var(--text-primary) !important;
   }
 
   .sidebar-nav button,
@@ -187,10 +208,20 @@ html[data-theme="paper"] {
     }
   }
 
-  .sidebar-tenant-btn {
+  .sidebar-workspace-btn {
     background: var(--bg-surface-elevated) !important;
     border-color: var(--border-default) !important;
     color: var(--text-primary) !important;
+
+    small {
+      color: var(--text-muted) !important;
+    }
+  }
+
+  .sidebar-collapse-btn {
+    background: var(--bg-surface-elevated) !important;
+    border-color: var(--border-default) !important;
+    color: var(--text-secondary) !important;
   }
 
   input, select, textarea {
