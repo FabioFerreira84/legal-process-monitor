@@ -123,36 +123,36 @@ interface PecaGeradaResult {
     </section>
   `,
   styles: [`
-    .gp-shell { display: flex; flex-direction: column; gap: 0.9rem; padding: 1.2rem; background: #0f131c; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; }
+    .gp-shell { display: flex; flex-direction: column; gap: 0.9rem; padding: 1.2rem; background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: 12px; }
     .gp-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; flex-wrap: wrap; }
-    .gp-head h2 { margin: 0; font-size: 1.08rem; color: #f1f5f9; }
-    .gp-sub { margin: 0.25rem 0 0; font-size: 0.79rem; color: #94a3b8; max-width: 680px; }
-    .gp-polo-switch { display: inline-flex; padding: 3px; border-radius: 9px; background: #090b10; border: 1px solid rgba(255,255,255,0.14); }
-    .gp-polo-switch button { padding: 0.4rem 0.95rem; border-radius: 7px; border: none; background: transparent; color: #94a3b8; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
-    .gp-polo-switch button.active { background: rgba(201,162,75,0.2); color: #e5c982; }
-    .gp-diag { padding: 0.85rem 1rem; border-radius: 10px; border: 1px solid rgba(255,255,255,0.1); background: #090b10; font-size: 0.8rem; color: #cbd5e1; }
+    .gp-head h2 { margin: 0; font-size: 1.08rem; color: var(--text-primary); }
+    .gp-sub { margin: 0.25rem 0 0; font-size: 0.79rem; color: var(--text-secondary); max-width: 680px; }
+    .gp-polo-switch { display: inline-flex; padding: 3px; border-radius: 9px; background: var(--bg-surface-elevated); border: 1px solid var(--border-strong); }
+    .gp-polo-switch button { padding: 0.4rem 0.95rem; border-radius: 7px; border: none; background: transparent; color: var(--text-secondary); font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+    .gp-polo-switch button.active { background: rgba(201,162,75,0.2); color: var(--accent-gold); }
+    .gp-diag { padding: 0.85rem 1rem; border-radius: 10px; border: 1px solid var(--border-default); background: var(--bg-surface-elevated); font-size: 0.8rem; color: var(--text-primary); }
     .gp-diag.autor { border-color: rgba(37,99,235,0.45); background: rgba(37,99,235,0.08); }
-    .gp-diag.reu { border-color: rgba(201,162,75,0.45); background: rgba(201,162,75,0.08); }
-    .gp-diag strong { display: block; color: #f1f5f9; margin-bottom: 0.25rem; }
-    .gp-diag p { margin: 0 0 0.4rem; color: #94a3b8; }
-    .gp-diag ul { margin: 0; padding-left: 1.15rem; display: grid; gap: 0.2rem; }
+    .gp-diag.reu { border-color: rgba(201,162,75,0.45); background: rgba(201,162,75,0.1); }
+    .gp-diag strong { display: block; color: var(--text-primary); margin-bottom: 0.25rem; }
+    .gp-diag p { margin: 0 0 0.4rem; color: var(--text-secondary); }
+    .gp-diag ul { margin: 0; padding-left: 1.15rem; display: grid; gap: 0.2rem; color: var(--text-primary); }
     .gp-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0.7rem; }
     .gp-field { display: flex; flex-direction: column; gap: 0.3rem; }
     .gp-field-wide { grid-column: 1 / -1; }
-    .gp-field label { font-size: 0.74rem; color: #94a3b8; }
-    select, textarea { padding: 0.5rem 0.65rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.12); background: #090b10; color: #f1f5f9; font-size: 0.8rem; font-family: inherit; }
+    .gp-field label { font-size: 0.74rem; color: var(--text-secondary); }
+    select, textarea { padding: 0.5rem 0.65rem; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--bg-surface-elevated); color: var(--text-primary); font-size: 0.8rem; font-family: inherit; }
     .gp-actions { display: flex; gap: 0.55rem; flex-wrap: wrap; }
-    .gp-btn-solid { padding: 0.52rem 1.05rem; border-radius: 8px; border: 1px solid rgba(201,162,75,0.45); background: #2563eb; color: #fff; font-weight: 600; font-size: 0.8rem; cursor: pointer; }
-    .gp-btn-ghost { padding: 0.52rem 0.95rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.16); background: transparent; color: #e2e8f0; font-size: 0.8rem; cursor: pointer; }
+    .gp-btn-solid { padding: 0.52rem 1.05rem; border-radius: 8px; border: 1px solid transparent; background: var(--lex-primary); color: #fff; font-weight: 600; font-size: 0.8rem; cursor: pointer; }
+    .gp-btn-ghost { padding: 0.52rem 0.95rem; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--bg-surface-elevated); color: var(--text-primary); font-size: 0.8rem; cursor: pointer; }
     .gp-btn-solid:disabled, .gp-btn-ghost:disabled { opacity: 0.55; cursor: not-allowed; }
-    .gp-err { padding: 0.55rem 0.8rem; border-radius: 8px; background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.3); color: #fca5a5; font-size: 0.8rem; }
-    .gp-preview-card { padding: 0.9rem; border-radius: 10px; background: #090b10; border: 1px solid rgba(255,255,255,0.1); display: flex; flex-direction: column; gap: 0.65rem; }
+    .gp-err { padding: 0.55rem 0.8rem; border-radius: 8px; background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.3); color: var(--lex-danger); font-size: 0.8rem; }
+    .gp-preview-card { padding: 0.9rem; border-radius: 10px; background: var(--bg-surface-elevated); border: 1px solid var(--border-default); display: flex; flex-direction: column; gap: 0.65rem; }
     .gp-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
     .gp-chip { font-size: 0.72rem; font-weight: 600; padding: 0.16rem 0.55rem; border-radius: 999px; }
-    .gp-chip.ok { background: rgba(16,185,129,0.15); color: #6ee7b7; }
-    .gp-chip.warn { background: rgba(201,162,75,0.15); color: #e5c982; }
-    .gp-chip-sm { font-size: 0.68rem; padding: 0.12rem 0.42rem; border-radius: 5px; border: 1px solid rgba(255,255,255,0.12); color: #94a3b8; }
-    .gp-pre { margin: 0; white-space: pre-wrap; font-family: Georgia, 'Times New Roman', serif; font-size: 0.82rem; line-height: 1.5; color: #e2e8f0; max-height: 360px; overflow-y: auto; }
+    .gp-chip.ok { background: rgba(16,185,129,0.15); color: var(--lex-success); }
+    .gp-chip.warn { background: rgba(201,162,75,0.15); color: var(--accent-gold); }
+    .gp-chip-sm { font-size: 0.68rem; padding: 0.12rem 0.42rem; border-radius: 5px; border: 1px solid var(--border-default); color: var(--text-secondary); }
+    .gp-pre { margin: 0; white-space: pre-wrap; font-family: Georgia, 'Times New Roman', serif; font-size: 0.82rem; line-height: 1.5; color: var(--text-primary); max-height: 360px; overflow-y: auto; }
   `]
 })
 export class GeradorPecasPanelComponent implements OnInit, OnChanges {
