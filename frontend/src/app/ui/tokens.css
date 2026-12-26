@@ -1,4 +1,4 @@
-/* LexFerreira Design System Tokens (v1.0) — Editorial Jurídico Moderno */
+/* LexFerreira Design System Tokens (v4.0) — Editorial Jurídico & Motion Engineering */
 :root {
   --lex-bg-canvas: #090b10;
   --lex-bg-surface: #111520;
@@ -20,6 +20,42 @@
 
   --lex-font-sans: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
   --lex-font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  /* Custom Motion Curves (Emil Kowalski Design Engineering) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* Modo Leitura Papel Quente (reduz fadiga/halation em leitura longa de peças e acórdãos) */
+html[data-theme="paper"] {
+  color-scheme: light;
+  --lex-bg-canvas: #f6f4ef;
+  --lex-bg-surface: #ffffff;
+  --lex-bg-elevated: #efece4;
+  --lex-border: #dfd9cc;
+  --lex-border-strong: #c8c0af;
+
+  --lex-text-primary: #141821;
+  --lex-text-secondary: #475569;
+  --lex-text-muted: #64748b;
+  --lex-accent: #8f6b1f;
+
+  --bg-app: #f6f4ef;
+  --bg-surface: #ffffff;
+  --bg-surface-elevated: #f3f0e8;
+  --bg-surface-hover: #eae5d9;
+  --bg-glass: rgba(255, 255, 255, 0.94);
+
+  --border-subtle: rgba(20, 24, 33, 0.08);
+  --border-default: rgba(20, 24, 33, 0.13);
+  --border-strong: rgba(20, 24, 33, 0.22);
+
+  --text-primary: #141821;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --text-dim: #94a3b8;
+  --accent-gold: #8f6b1f;
 }
 
 .lex-tabular {

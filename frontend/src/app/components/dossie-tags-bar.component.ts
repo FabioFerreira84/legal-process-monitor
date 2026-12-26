@@ -33,13 +33,13 @@ import { normalizarNomeTag } from './dossie-tags.utils';
     </div>
   `,
   styles: [`
-    .proc-tags-bar { display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; padding: 0.55rem 0 0.25rem; }
-    .proc-tag-chip { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.18rem 0.55rem; border-radius: 999px; border: 1px solid #c9a24b; background: rgba(201,162,75,0.1); color: #f1f5f9; font-size: 0.74rem; }
+    .proc-tags-bar { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin: 0.8rem 0 0.9rem; padding: 0.65rem 0; border-top: 1px solid var(--border-subtle, rgba(255,255,255,0.06)); border-bottom: 1px solid var(--border-subtle, rgba(255,255,255,0.06)); }
+    .proc-tag-chip { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.2rem 0.6rem; border-radius: 999px; border: 1px solid #c9a24b; background: rgba(201,162,75,0.1); color: var(--text-primary, #f1f5f9); font-size: 0.74rem; }
     .proc-tag-remove { background: none; border: none; color: #94a3b8; cursor: pointer; padding: 0; line-height: 1; font-size: 0.85rem; }
     .proc-tag-remove:hover { color: #f87171; }
-    .proc-tag-form { display: inline-flex; align-items: center; gap: 0.3rem; }
-    .proc-tag-input { padding: 0.2rem 0.5rem; border-radius: 999px; border: 1px solid rgba(255,255,255,0.14); background: #090b10; color: #f1f5f9; font-size: 0.73rem; width: 130px; }
-    .proc-tag-add { padding: 0.2rem 0.55rem; border-radius: 999px; border: 1px solid rgba(201,162,75,0.45); background: transparent; color: #e5c982; font-size: 0.72rem; cursor: pointer; }
+    .proc-tag-form { display: inline-flex; align-items: center; gap: 0.35rem; }
+    .proc-tag-input { padding: 0.24rem 0.6rem; border-radius: 999px; border: 1px solid var(--border-strong, rgba(255,255,255,0.14)); background: var(--bg-app, #090b10); color: var(--text-primary, #f1f5f9); font-size: 0.74rem; width: 145px; }
+    .proc-tag-add { padding: 0.24rem 0.65rem; border-radius: 999px; border: 1px solid rgba(201,162,75,0.45); background: transparent; color: var(--accent-gold, #e5c982); font-size: 0.73rem; font-weight: 600; cursor: pointer; }
     .proc-tag-add:hover { background: rgba(201,162,75,0.14); }
     .proc-tag-err { font-size: 0.72rem; color: #fca5a5; }
   `]
