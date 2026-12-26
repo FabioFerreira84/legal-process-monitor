@@ -23,7 +23,7 @@
         @if (!sidebarColapsada()) {
           <div class="sidebar-brand-copy">
             <strong>LexFerreira</strong>
-            <span>LegalOps v3.0</span>
+            <span>LegalOps v4.0</span>
           </div>
         }
       </div>
@@ -162,10 +162,25 @@
 
     <!-- UTILITÁRIOS DA DIREITA -->
     <div class="header-right">
-      <div class="cloud-status-badge" [class.online]="statusNuvem() === 'online'" [class.warming]="statusNuvem() === 'aquecendo'" title="Sincronização Relacional Multi-Tenant">
+      <div
+        class="cloud-status-badge"
+        [class.online]="statusNuvem() === 'online' && classeLatenciaNuvem() === 'fast'"
+        [class.warming]="statusNuvem() === 'aquecendo' || (statusNuvem() === 'online' && classeLatenciaNuvem() === 'moderate')"
+        [class.slow]="statusNuvem() === 'online' && classeLatenciaNuvem() === 'slow'"
+        title="Latência de sincronização com a API"
+      >
         <span class="status-pulse-dot"></span>
-        <span>{{ statusNuvem() === 'online' ? (tempoLatenciaNuvem() ? tempoLatenciaNuvem() + 'ms' : 'Online') : 'Sincronizando' }}</span>
+        <span class="lex-tabular">{{ statusNuvem() === 'online' ? (tempoLatenciaNuvem() ? tempoLatenciaNuvem() + 'ms' : 'Online') : 'Sincronizando' }}</span>
       </div>
+
+      <button
+        type="button"
+        class="theme-toggle-btn"
+        (click)="alternarTemaLeitura()"
+        [title]="temaLeituraPapel() ? 'Voltar ao tema escuro executivo' : 'Ativar modo Papel Claro para leitura longa'"
+      >
+        {{ temaLeituraPapel() ? 'Escuro' : 'Modo Papel' }}
+      </button>
 
       <button class="spotlight-trigger-btn" (click)="abrirSpotlight()" title="Atalho global Ctrl+K / Cmd+K">
         <svg class="search-icon" viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="2">
@@ -187,62 +202,129 @@
   <main class="app-main-content">
     @if (abaAtiva() === 'contatos' || abaAtiva() === 'financeiro') {
       <section class="gestao-view-wrap">
-        <app-gestao-panel
-          [modo]="abaAtiva() === 'contatos' ? 'contatos' : 'financeiro'"
-          [tenantId]="tenantIdAtivo()"
-          [processoCnjSugerido]="processoAtual()?.numeroCnjFormatado || numeroProcessoInput()"
-        />
+        @defer {
+          <app-gestao-panel
+            [modo]="abaAtiva() === 'contatos' ? 'contatos' : 'financeiro'"
+            [tenantId]="tenantIdAtivo()"
+            [processoCnjSugerido]="processoAtual()?.numeroCnjFormatado || numeroProcessoInput()"
+          />
+        } @loading (minimum 160ms) {
+          <app-skeleton-loader />
+        } @placeholder {
+          <app-skeleton-loader />
+        }
       </section>
     }
     @if (abaAtiva() === 'inbox') {
       <section class="gestao-view-wrap">
-        <app-inbox-triagem-panel
-          [itensRadar]="itensRadar()"
-          [watchlist]="watchlist()"
-          [sincronizando]="sincronizandoRadarDjen()"
-          [diagnostico]="ultimoDiagnosticoRadar()"
-          (sincronizar)="sincronizarRadarDjenAgora()"
-          (converterEmTarefa)="converterItemRadarEmTarefa($event)"
-          (abrirWatchlist)="abrirItemDaWatchlist($event)"
-        />
+        @defer {
+          <app-inbox-triagem-panel
+            [itensRadar]="itensRadar()"
+            [watchlist]="watchlist()"
+            [sincronizando]="sincronizandoRadarDjen()"
+            [diagnostico]="ultimoDiagnosticoRadar()"
+            (sincronizar)="sincronizarRadarDjenAgora()"
+            (converterEmTarefa)="converterItemRadarEmTarefa($event)"
+            (abrirWatchlist)="abrirItemDaWatchlist($event)"
+          />
+        } @loading (minimum 160ms) {
+          <app-skeleton-loader />
+        } @placeholder {
+          <app-skeleton-loader />
+        }
+      </section>
+    }
+    @if (abaAtiva() === 'kanban') {
+      <section class="gestao-view-wrap">
+        @defer {
+          <app-kanban-panel
+            [nomeEscritorio]="nomeEscritorioAtivo()"
+            [tenantId]="tenantIdAtivo()"
+            [novaTitulo]="novaTarefaTituloInput()"
+            [novaResponsavel]="novaTarefaResponsavelInput()"
+            [novaPrazoIso]="novaTarefaPrazoIsoInput()"
+            [intimacao]="tarefasColunaIntimacao()"
+            [elaboracao]="tarefasColunaElaboracao()"
+            [revisao]="tarefasColunaRevisao()"
+            [protocolado]="tarefasColunaProtocolado()"
+            [protocolos]="protocoloInputPorTarefa()"
+            (importarPrazo)="criarTarefaAPartirDaCalculadora()"
+            (novaTituloChange)="novaTarefaTituloInput.set($event)"
+            (novaResponsavelChange)="novaTarefaResponsavelInput.set($event)"
+            (novaPrazoIsoChange)="novaTarefaPrazoIsoInput.set($event)"
+            (criarManual)="adicionarTarefaManualKanban()"
+            (remover)="removerTarefaKanban($event)"
+            (mover)="moverTarefaKanban($event.tarefa, $event.coluna)"
+            (protocoloChange)="atualizarProtocoloInput($event.tarefaId, $event.valor)"
+          />
+        } @loading (minimum 160ms) {
+          <app-skeleton-loader />
+        } @placeholder {
+          <app-skeleton-loader />
+        }
       </section>
     }
     @if (abaAtiva() === 'seguranca') {
       <section class="gestao-view-wrap">
-        <app-security-platform-panel
-          modo="seguranca"
-          [tenantId]="tenantIdAtivo()"
-          [processoCnjSugerido]="processoAtual()?.numeroCnjFormatado || numeroProcessoInput()"
-        />
+        @defer {
+          <app-security-platform-panel
+            modo="seguranca"
+            [tenantId]="tenantIdAtivo()"
+            [processoCnjSugerido]="processoAtual()?.numeroCnjFormatado || numeroProcessoInput()"
+          />
+        } @loading (minimum 160ms) {
+          <app-skeleton-loader />
+        } @placeholder {
+          <app-skeleton-loader />
+        }
       </section>
     }
     @if (abaAtiva() === 'teses') {
       <section class="gestao-view-wrap">
-        <app-gerador-pecas-panel
-          [tenantId]="tenantIdAtivo()"
-          [cnj]="processoAtual()?.numeroCnjFormatado || numeroProcessoInput()"
-          [tribunal]="processoAtual()?.tribunal || ''"
-          [classe]="processoAtual()?.classe || ''"
-          [orgaoJulgador]="processoAtual()?.orgaoJulgador || ''"
-        />
+        @defer {
+          <app-gerador-pecas-panel
+            [tenantId]="tenantIdAtivo()"
+            [cnj]="processoAtual()?.numeroCnjFormatado || numeroProcessoInput()"
+            [tribunal]="processoAtual()?.tribunal || ''"
+            [classe]="processoAtual()?.classe || ''"
+            [orgaoJulgador]="processoAtual()?.orgaoJulgador || ''"
+          />
+        } @loading (minimum 160ms) {
+          <app-skeleton-loader />
+        } @placeholder {
+          <app-skeleton-loader />
+        }
       </section>
       <section class="gestao-view-wrap">
-        <app-security-platform-panel
-          modo="assistente"
-          [tenantId]="tenantIdAtivo()"
-        />
+        @defer {
+          <app-security-platform-panel
+            modo="assistente"
+            [tenantId]="tenantIdAtivo()"
+          />
+        } @placeholder {
+          <app-skeleton-loader />
+        }
       </section>
       <section class="gestao-view-wrap">
-        <app-jurisprudencia-panel />
+        @defer (on viewport) {
+          <app-jurisprudencia-panel />
+        } @placeholder {
+          <app-skeleton-loader />
+        }
       </section>
       <section class="gestao-view-wrap">
-        <app-jurimetria-tpu-panel />
-        <app-produtividade-panel
-          [tenantId]="tenantIdAtivo()"
-          [cnj]="processoAtual()?.numeroCnjFormatado || numeroProcessoInput()"
-        />
+        @defer (on viewport) {
+          <app-jurimetria-tpu-panel />
+          <app-produtividade-panel
+            [tenantId]="tenantIdAtivo()"
+            [cnj]="processoAtual()?.numeroCnjFormatado || numeroProcessoInput()"
+          />
+        } @placeholder {
+          <app-skeleton-loader />
+        }
       </section>
     }
+    @if (ehTelaDossie()) {
     <section class="search-hero compact-hero">
       <div class="search-hero-bar">
         <h2 class="hero-title">Consulta de Processos</h2>
@@ -308,30 +390,41 @@
           </button>
         </div>
 
-        <!-- PRESET CHIPS REFINADOS (CASOS PARADIGMÁTICOS & OABS) -->
-        <div class="omnibox-presets-bar">
-          <span class="preset-label">Atalhos Verificados:</span>
-          <button class="preset-pill tjsp" (click)="selecionarPresetUnificado('2101760-84.2025.8.26.0000')" type="button">
-            <span class="court-tag">TJSP</span>
-            <span>2101760-84.2025 (Acórdão)</span>
-          </button>
-          <button class="preset-pill tjrj" (click)="selecionarPresetUnificado('0814314-72.2026.8.19.0204')" type="button">
-            <span class="court-tag">TJRJ</span>
-            <span>0814314-72.2026 (Bangu/DJEN)</span>
-          </button>
-          <button class="preset-pill trf3" (click)="selecionarPresetUnificado('5000001-05.2023.4.03.6100')" type="button">
-            <span class="court-tag">TRF3</span>
-            <span>5000001-05.2023 (Mand. Seg.)</span>
-          </button>
-          <button class="preset-pill oab-rj" (click)="selecionarPresetUnificado('252088RJ')" type="button">
-            <span class="court-tag">OAB/RJ</span>
-            <span>252088 (Dra. Geice • TJRJ/TRT1/TRF2)</span>
-          </button>
-          <button class="preset-pill oab-sp" (click)="selecionarPresetUnificado('238470SP')" type="button">
-            <span class="court-tag">OAB/SP</span>
-            <span>238470 (Dr. Fabio Ferreira)</span>
-          </button>
-        </div>
+        <!-- PRESET CHIPS REFINADOS (recolhidos automaticamente quando já há dossiê aberto) -->
+        @if (!processoAtual() || atalhosExpandidos()) {
+          <div class="omnibox-presets-bar">
+            <span class="preset-label">Exemplos verificados:</span>
+            <button class="preset-pill tjsp" (click)="selecionarPresetUnificado('2101760-84.2025.8.26.0000')" type="button">
+              <span class="court-tag">TJSP</span>
+              <span>2101760-84.2025 (Acórdão)</span>
+            </button>
+            <button class="preset-pill tjrj" (click)="selecionarPresetUnificado('0814314-72.2026.8.19.0204')" type="button">
+              <span class="court-tag">TJRJ</span>
+              <span>0814314-72.2026 (Bangu/DJEN)</span>
+            </button>
+            <button class="preset-pill trf3" (click)="selecionarPresetUnificado('5000001-05.2023.4.03.6100')" type="button">
+              <span class="court-tag">TRF3</span>
+              <span>5000001-05.2023 (Mand. Seg.)</span>
+            </button>
+            <button class="preset-pill oab-rj" (click)="selecionarPresetUnificado('252088RJ')" type="button">
+              <span class="court-tag">OAB/RJ</span>
+              <span>252088 (Dra. Geice)</span>
+            </button>
+            <button class="preset-pill oab-sp" (click)="selecionarPresetUnificado('238470SP')" type="button">
+              <span class="court-tag">OAB/SP</span>
+              <span>238470 (Dr. Fabio Ferreira)</span>
+            </button>
+            @if (processoAtual()) {
+              <button type="button" class="preset-collapse-link" (click)="atalhosExpandidos.set(false)">Ocultar</button>
+            }
+          </div>
+        } @else {
+          <div class="omnibox-presets-collapsed">
+            <button type="button" class="preset-collapse-link" (click)="atalhosExpandidos.set(true)">
+              Exemplos verificados (TJSP, TJRJ, TRF3, OAB) ▾
+            </button>
+          </div>
+        }
       </div>
 
       <!-- RADAR DE CONSULTA EM ETAPAS COM ANIMAÇÃO COMPLETA -->
@@ -459,10 +552,17 @@
       }
     </section>
 
+    @if (carregando() || buscandoOab()) {
+      <section class="gestao-view-wrap">
+        <app-skeleton-loader variant="dossie" />
+      </section>
+    }
+    }
+
     <!-- PROCESSO DASHBOARD (SE EXISTIR PROCESSO CARREGADO) -->
     @if (processoAtual(); as proc) {
       <section class="processo-dashboard animate-slide-up">
-        
+        @if (ehTelaDossie()) {
         <!-- MASTER HEADER CARD -->
         <div class="process-master-card">
           <div class="master-card-top">
@@ -475,9 +575,13 @@
                 } @else {
                   <span class="badge-sigilo public">Público (Art. 189 CPC)</span>
                 }
+                <span class="status-indicator-tag" [class.success]="proc.status.includes('Julgado') || proc.status.includes('Baixado')">
+                  <span class="status-dot"></span>
+                  <span>{{ proc.status }}</span>
+                </span>
               </div>
               <div class="cnj-number-group">
-                <h3 class="cnj-text">{{ proc.numeroCnjFormatado }}</h3>
+                <h3 class="cnj-text lex-tabular">{{ proc.numeroCnjFormatado }}</h3>
                 <button class="copy-btn" (click)="copiarNumero()" [class.copied]="copiado()" title="Copiar número CNJ">
                   <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="2">
                     <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
@@ -488,29 +592,25 @@
               </div>
             </div>
 
-            <!-- ACTION BUTTONS -->
+            <!-- ACTION BUTTONS (hierarquia limpa: apenas ações clicáveis) -->
             <div class="master-actions">
               <button class="action-btn-watch" (click)="alternarWatchlist()" [class.active]="estaNaWatchlist()" title="Fixar este processo na Watchlist">
-                <span>{{ estaNaWatchlist() ? '★ Monitorado na Watchlist' : '+ Fixar na Watchlist' }}</span>
+                <span>{{ estaNaWatchlist() ? '★ Na Watchlist' : '+ Watchlist' }}</span>
               </button>
-              <button class="action-btn-print" (click)="exportarDossiePdfApi()" [disabled]="exportandoPdf()" title="Gerar PDF oficial via API .NET 9 / QuestPDF">
-                <span>{{ exportandoPdf() ? 'Gerando PDF...' : 'Baixar PDF (API)' }}</span>
+              <button class="action-btn-print action-btn-primary" (click)="exportarDossiePdfApi()" [disabled]="exportandoPdf()" title="Gerar PDF oficial via API .NET 9 / QuestPDF">
+                <span>{{ exportandoPdf() ? 'Gerando PDF...' : 'Baixar PDF' }}</span>
               </button>
               <button class="action-btn-print" (click)="exportarDossieWordApi()" [disabled]="exportandoWord()" title="Gerar Dossiê editável em Word (.docx)">
-                <span>{{ exportandoWord() ? 'Gerando Word...' : 'Baixar Word (.docx)' }}</span>
+                <span>{{ exportandoWord() ? 'Gerando Word...' : 'Word (.docx)' }}</span>
               </button>
-              <button class="action-btn-print" (click)="imprimirCapa()" title="Imprimir Capa do Processo em PDF">
+              <button class="action-btn-print" (click)="imprimirCapa()" title="Imprimir Capa do Processo">
                 <svg viewBox="0 0 24 24" width="15" height="15" stroke="currentColor" fill="none" stroke-width="2">
                   <polyline points="6 9 6 2 18 2 18 9"></polyline>
                   <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
                   <rect x="6" y="14" width="12" height="8"></rect>
                 </svg>
-                <span>Imprimir Capa (PDF)</span>
+                <span>Imprimir</span>
               </button>
-              <div class="status-indicator-tag" [class.success]="proc.status.includes('Julgado') || proc.status.includes('Baixado')">
-                <span class="status-dot"></span>
-                <span>{{ proc.status }}</span>
-              </div>
             </div>
           </div>
 
@@ -567,14 +667,14 @@
               </div>
               <p class="risk-desc">{{ risco.descricao }}</p>
               <div class="risk-action-box">
-                <span class="action-label">🎯 Recomendação Tática de LegalOps:</span>
+                <span class="action-label">Recomendação Tática:</span>
                 <span class="action-text">{{ risco.recomendacaoTatica }}</span>
               </div>
             </div>
           </div>
         }
 
-        <!-- TAB NAVIGATION (5 ABAS: INCLUINDO INTELIGÊNCIA FORENSE) -->
+        <!-- SUB-NAVEGAÇÃO DO DOSSIÊ (enxuta, sem emojis e sem duplicar menus da sidebar) -->
         <nav class="tabs-navigation">
           <button
             class="tab-button"
@@ -582,9 +682,7 @@
             (click)="abaAtiva.set('capa')"
             type="button"
           >
-            <span class="tab-icon">🏛️</span>
-            <span>Capa do Processo</span>
-            <span class="tab-badge-glow">Completa</span>
+            <span>Capa</span>
           </button>
 
           <button
@@ -593,31 +691,7 @@
             (click)="abaAtiva.set('inteligencia')"
             type="button"
           >
-            <span class="tab-icon">🧠</span>
-            <span>Inteligência & Prazos</span>
-            <span class="tab-badge-glow purple">CPC/2015 + .ICS</span>
-          </button>
-
-          <button
-            class="tab-button"
-            [class.active]="abaAtiva() === 'kanban'"
-            (click)="abaAtiva.set('kanban')"
-            type="button"
-          >
-            <span class="tab-icon">📋</span>
-            <span>Quadro Kanban LegalOps</span>
-            <span class="tab-counter highlight">{{ tarefasKanban().length }}</span>
-          </button>
-
-          <button
-            class="tab-button"
-            [class.active]="abaAtiva() === 'teses'"
-            (click)="abaAtiva.set('teses')"
-            type="button"
-          >
-            <span class="tab-icon">⚖️</span>
-            <span>Banco de Teses & Estratégia</span>
-            <span class="tab-badge-glow purple">{{ tesesJuridicas().length }} Teses</span>
+            <span>Calculadora & Risco</span>
           </button>
 
           <button
@@ -626,10 +700,9 @@
             (click)="abaAtiva.set('documentos')"
             type="button"
           >
-            <span class="tab-icon">📄</span>
-            <span>Documentos Públicos</span>
+            <span>Documentos</span>
             @if (proc.documentosPublicos?.length) {
-              <span class="tab-counter">{{ proc.documentosPublicos?.length }}</span>
+              <span class="tab-counter lex-tabular">{{ proc.documentosPublicos?.length }}</span>
             }
           </button>
 
@@ -639,9 +712,8 @@
             (click)="abaAtiva.set('timeline')"
             type="button"
           >
-            <span class="tab-icon">⏱️</span>
-            <span>Linha do Tempo</span>
-            <span class="tab-counter highlight">{{ proc.movimentacoes.length }}</span>
+            <span>Movimentações</span>
+            <span class="tab-counter highlight lex-tabular">{{ proc.movimentacoes.length }}</span>
           </button>
 
           <button
@@ -650,10 +722,10 @@
             (click)="abaAtiva.set('dados')"
             type="button"
           >
-            <span class="tab-icon">🗂️</span>
-            <span>Dados Estruturados</span>
+            <span>Dados Fonte</span>
           </button>
         </nav>
+        }
 
         <!-- ABA 1: CAPA DO PROCESSO EXPANDIDA E COMPLETA (DOSSIÊ JUDICIAL) -->
         @if (abaAtiva() === 'capa') {
@@ -1216,29 +1288,7 @@
           </div>
         }
 
-        <!-- ABA KANBAN: extraída para KanbanPanelComponent -->
-        @if (abaAtiva() === 'kanban') {
-          <app-kanban-panel
-            [nomeEscritorio]="nomeEscritorioAtivo()"
-            [tenantId]="tenantIdAtivo()"
-            [novaTitulo]="novaTarefaTituloInput()"
-            [novaResponsavel]="novaTarefaResponsavelInput()"
-            [novaPrazoIso]="novaTarefaPrazoIsoInput()"
-            [intimacao]="tarefasColunaIntimacao()"
-            [elaboracao]="tarefasColunaElaboracao()"
-            [revisao]="tarefasColunaRevisao()"
-            [protocolado]="tarefasColunaProtocolado()"
-            [protocolos]="protocoloInputPorTarefa()"
-            (importarPrazo)="criarTarefaAPartirDaCalculadora()"
-            (novaTituloChange)="novaTarefaTituloInput.set($event)"
-            (novaResponsavelChange)="novaTarefaResponsavelInput.set($event)"
-            (novaPrazoIsoChange)="novaTarefaPrazoIsoInput.set($event)"
-            (criarManual)="adicionarTarefaManualKanban()"
-            (remover)="removerTarefaKanban($event)"
-            (mover)="moverTarefaKanban($event.tarefa, $event.coluna)"
-            (protocoloChange)="atualizarProtocoloInput($event.tarefaId, $event.valor)"
-          />
-        }
+        <!-- ABA KANBAN movida para rota principal com @defer -->
 
         <!-- ABA TESES: BANCO DE TESES JURÍDICAS MULTI-TENANT & MOTOR DE RECOMENDAÇÃO TÁTICA -->
         @if (abaAtiva() === 'teses') {

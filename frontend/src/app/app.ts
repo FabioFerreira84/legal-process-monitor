@@ -18,6 +18,7 @@ import { LiquidacaoModalComponent } from './components/liquidacao-modal.componen
 import { KanbanPanelComponent } from './components/kanban-panel.component';
 import { InboxTriagemPanelComponent } from './components/inbox-triagem-panel.component';
 import { GeradorPecasPanelComponent } from './components/gerador-pecas-panel.component';
+import { SkeletonLoaderComponent } from './components/skeleton-loader.component';
 import { JurisprudenciaPanelComponent } from './components/jurisprudencia-panel.component';
 import { JurimetriaTpuPanelComponent } from './components/jurimetria-tpu-panel.component';
 import {
@@ -68,7 +69,7 @@ export interface CnjDecodificado {
 @Component({
   selector: 'app-workspace',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, GestaoPanelComponent, SecurityPlatformPanelComponent, JurisprudenciaPanelComponent, JurimetriaTpuPanelComponent, DossieTagsBarComponent, ProdutividadePanelComponent, WatchlistDrawerComponent, RadarDjenDrawerComponent, WorkspaceModalComponent, FichaPatrimonialModalComponent, MinutaModalComponent, LiquidacaoModalComponent, KanbanPanelComponent, InboxTriagemPanelComponent, GeradorPecasPanelComponent],
+  imports: [CommonModule, FormsModule, RouterLink, GestaoPanelComponent, SecurityPlatformPanelComponent, JurisprudenciaPanelComponent, JurimetriaTpuPanelComponent, DossieTagsBarComponent, ProdutividadePanelComponent, WatchlistDrawerComponent, RadarDjenDrawerComponent, WorkspaceModalComponent, FichaPatrimonialModalComponent, MinutaModalComponent, LiquidacaoModalComponent, KanbanPanelComponent, InboxTriagemPanelComponent, GeradorPecasPanelComponent, SkeletonLoaderComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss'
 })
@@ -112,6 +113,8 @@ export class App implements OnInit {
   alertaExportacao = signal<{ tipo: 'ok' | 'erro'; texto: string } | null>(null);
   exportandoPdf = signal(false);
   exportandoWord = signal(false);
+  temaLeituraPapel = signal(false);
+  atalhosExpandidos = signal(false);
   private aguardandoAtalhoG = false;
   private timerAtalhoG: ReturnType<typeof setTimeout> | null = null;
   processoAtual = signal<Processo | null>(null);
@@ -295,8 +298,20 @@ export class App implements OnInit {
     return 0;
   }
 
+  ehTelaDossie = computed(() => {
+    const aba = this.abaAtiva();
+    return aba === 'capa' || aba === 'inteligencia' || aba === 'documentos' || aba === 'timeline' || aba === 'dados';
+  });
+
+  classeLatenciaNuvem = computed<'fast' | 'moderate' | 'slow'>(() => {
+    const ms = this.tempoLatenciaNuvem();
+    if (!ms || ms <= 300) return 'fast';
+    if (ms <= 1000) return 'moderate';
+    return 'slow';
+  });
+
   itemMenuAtivo(id: string): boolean {
-    if (id === 'dossie') return this.abaAtiva() === 'capa' && !this.radarDjenPainelAberto() && !this.watchlistPainelAberto();
+    if (id === 'dossie') return this.ehTelaDossie() && !this.radarDjenPainelAberto() && !this.watchlistPainelAberto();
     if (id === 'inbox') return this.abaAtiva() === 'inbox' || this.radarDjenPainelAberto() || this.watchlistPainelAberto();
     if (id === 'prazos') return this.abaAtiva() === 'kanban';
     if (id === 'contatos') return this.abaAtiva() === 'contatos';
@@ -305,20 +320,48 @@ export class App implements OnInit {
     return false;
   }
 
-  selecionarItemMenu(id: string): void {
+  selecionarItemMenu(id: string, viaTeclado = false): void {
     if (this.personalizandoMenu()) return;
-    if (id === 'inbox') {
-      this.abrirInbox();
-      return;
+    const aplicar = () => {
+      if (id === 'inbox') {
+        this.abrirInbox();
+        return;
+      }
+      this.radarDjenPainelAberto.set(false);
+      this.watchlistPainelAberto.set(false);
+      if (id === 'dossie') this.abaAtiva.set('capa');
+      else if (id === 'prazos') this.abaAtiva.set('kanban');
+      else if (id === 'contatos') this.abaAtiva.set('contatos');
+      else if (id === 'financeiro') this.abaAtiva.set('financeiro');
+      else if (id === 'base') this.abaAtiva.set('teses');
+      this.fecharMenuMobile();
+    };
+
+    const doc = typeof document !== 'undefined' ? (document as Document & { startViewTransition?: (cb: () => void) => void }) : null;
+    if (!viaTeclado && doc?.startViewTransition) {
+      doc.startViewTransition(() => aplicar());
+    } else {
+      aplicar();
     }
-    this.radarDjenPainelAberto.set(false);
-    this.watchlistPainelAberto.set(false);
-    if (id === 'dossie') this.abaAtiva.set('capa');
-    else if (id === 'prazos') this.abaAtiva.set('kanban');
-    else if (id === 'contatos') this.abaAtiva.set('contatos');
-    else if (id === 'financeiro') this.abaAtiva.set('financeiro');
-    else if (id === 'base') this.abaAtiva.set('teses');
-    this.fecharMenuMobile();
+  }
+
+  alternarTemaLeitura(): void {
+    const proximo = !this.temaLeituraPapel();
+    this.temaLeituraPapel.set(proximo);
+    if (typeof document !== 'undefined') {
+      document.documentElement.dataset['theme'] = proximo ? 'paper' : 'dark';
+    }
+    try { localStorage.setItem('lex_theme', proximo ? 'paper' : 'dark'); } catch { /* ignore */ }
+  }
+
+  private carregarTemaSalvo(): void {
+    try {
+      const salvo = localStorage.getItem('lex_theme') === 'paper';
+      this.temaLeituraPapel.set(salvo);
+      if (typeof document !== 'undefined') {
+        document.documentElement.dataset['theme'] = salvo ? 'paper' : 'dark';
+      }
+    } catch { /* ignore */ }
   }
 
   rotuloNivelRisco(nivel: string): string {
@@ -1090,7 +1133,7 @@ export class App implements OnInit {
       const destino = mapa[tecla];
       if (destino) {
         event.preventDefault();
-        this.selecionarItemMenu(destino);
+        this.selecionarItemMenu(destino, true);
       }
       return;
     }
@@ -1103,6 +1146,7 @@ export class App implements OnInit {
   }
 
   ngOnInit() {
+    this.carregarTemaSalvo();
     this.carregarTenantSalvo();
     this.carregarPrefsMenu();
     this.carregarHistorico();
@@ -1814,6 +1858,7 @@ export class App implements OnInit {
         ? protocoloDigitado || tarefa.numeroProtocolo || `PROT-${Date.now().toString().slice(-7)}`
         : tarefa.numeroProtocolo;
 
+    const snapshotAnterior = this.tarefasKanban();
     const atualizada: TarefaProcessual = {
       ...tarefa,
       coluna: novaColuna,
@@ -1822,7 +1867,7 @@ export class App implements OnInit {
     };
 
     this.tarefasKanban.set(
-      this.tarefasKanban().map((t) => (t.id === tarefa.id ? atualizada : t))
+      snapshotAnterior.map((t) => (t.id === tarefa.id ? atualizada : t))
     );
     this.persistirContingenciaLocalTenant(tenant);
 
@@ -1840,7 +1885,16 @@ export class App implements OnInit {
         prazoEmDobro: atualizada.prazoEmDobro,
         numeroProtocolo: atualizada.numeroProtocolo
       })
-      .subscribe({ error: () => {} });
+      .subscribe({
+        error: () => {
+          this.tarefasKanban.set(snapshotAnterior);
+          this.persistirContingenciaLocalTenant(tenant);
+          this.alertaExportacao.set({
+            tipo: 'erro',
+            texto: 'Não foi possível mover a tarefa na API. Alteração desfeita.'
+          });
+        }
+      });
   }
 
   atualizarProtocoloInput(tarefaId: string, valor: string) {

@@ -440,6 +440,10 @@ export class GestaoPanelComponent implements OnInit, OnChanges {
   }
 
   marcarLancamentoPago(l: LancamentoFinanceiro): void {
+    // Optimistic UI: reflete baixa em 0ms e reverte apenas se a API falhar
+    const anterior = this.lancamentos();
+    this.lancamentos.set(anterior.map(item => (item.id === l.id ? { ...item, status: 1 } : item)));
+
     this.processoService.salvarLancamento(this.tenantId, {
       id: l.id,
       tipo: l.tipo,
@@ -451,7 +455,10 @@ export class GestaoPanelComponent implements OnInit, OnChanges {
       numeroProcesso: l.numeroProcesso || null
     }).subscribe({
       next: () => this.carregarTudo(),
-      error: () => this.erro.set('Erro ao dar baixa no lançamento.')
+      error: () => {
+        this.lancamentos.set(anterior);
+        this.erro.set('Erro ao dar baixa no lançamento.');
+      }
     });
   }
 
