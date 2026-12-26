@@ -4176,14 +4176,14 @@
   }
 
   .action-btn-primary {
-    background: rgba(37, 99, 235, 0.16) !important;
-    border-color: rgba(59, 130, 246, 0.45) !important;
-    color: #93c5fd !important;
+    background: var(--lex-primary) !important;
+    border-color: var(--lex-primary-hover) !important;
+    color: #ffffff !important;
 
     &:hover:not(:disabled) {
-      background: rgba(37, 99, 235, 0.26) !important;
-      border-color: #3b82f6 !important;
-      color: #dbeafe !important;
+      background: var(--lex-primary-hover) !important;
+      border-color: var(--lex-primary-hover) !important;
+      color: #ffffff !important;
     }
   }
 }
