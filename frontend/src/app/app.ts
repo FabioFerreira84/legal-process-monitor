@@ -19,6 +19,7 @@ import { KanbanPanelComponent } from './components/kanban-panel.component';
 import { InboxTriagemPanelComponent } from './components/inbox-triagem-panel.component';
 import { GeradorPecasPanelComponent } from './components/gerador-pecas-panel.component';
 import { SkeletonLoaderComponent } from './components/skeleton-loader.component';
+import { TesesPanelComponent } from './components/teses-panel.component';
 import { JurisprudenciaPanelComponent } from './components/jurisprudencia-panel.component';
 import { JurimetriaTpuPanelComponent } from './components/jurimetria-tpu-panel.component';
 import {
@@ -69,7 +70,7 @@ export interface CnjDecodificado {
 @Component({
   selector: 'app-workspace',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, GestaoPanelComponent, SecurityPlatformPanelComponent, JurisprudenciaPanelComponent, JurimetriaTpuPanelComponent, DossieTagsBarComponent, ProdutividadePanelComponent, WatchlistDrawerComponent, RadarDjenDrawerComponent, WorkspaceModalComponent, FichaPatrimonialModalComponent, MinutaModalComponent, LiquidacaoModalComponent, KanbanPanelComponent, InboxTriagemPanelComponent, GeradorPecasPanelComponent, SkeletonLoaderComponent],
+  imports: [CommonModule, FormsModule, RouterLink, GestaoPanelComponent, SecurityPlatformPanelComponent, JurisprudenciaPanelComponent, JurimetriaTpuPanelComponent, DossieTagsBarComponent, ProdutividadePanelComponent, WatchlistDrawerComponent, RadarDjenDrawerComponent, WorkspaceModalComponent, FichaPatrimonialModalComponent, MinutaModalComponent, LiquidacaoModalComponent, KanbanPanelComponent, InboxTriagemPanelComponent, GeradorPecasPanelComponent, SkeletonLoaderComponent, TesesPanelComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss'
 })
@@ -153,6 +154,17 @@ export class App implements OnInit {
     const editando = this.personalizandoMenu();
     return this.ordemMenuSidebar().filter(id => editando || !ocultos.has(id));
   });
+
+  private notificarFalhaPersistencia(acao: string, err?: unknown, rollback?: () => void): void {
+    if (rollback) rollback();
+    console.warn(`[LegalOps] Falha ao ${acao}:`, err);
+    this.alertaExportacao.set({
+      tipo: 'erro',
+      texto: rollback
+        ? `Não foi possível ${acao} na API. Alteração desfeita.`
+        : `Não foi possível ${acao} na API. Dados mantidos apenas neste navegador.`
+    });
+  }
 
   private chavePrefsMenu(): string {
     return `lexferreira_sidebar_prefs_${this.tenantIdAtivo()}`;
@@ -1377,7 +1389,9 @@ export class App implements OnInit {
       const snapshotRehidratacao = this.montarSnapshotCompletoAtual(tId);
       this.processoService
         .restaurarBackupWorkspace(tId, snapshotRehidratacao, true)
-        .subscribe({ error: () => {} });
+        .subscribe({
+          error: (err) => this.notificarFalhaPersistencia('re-hidratar o workspace', err)
+        });
     }
   }
 
@@ -1706,7 +1720,8 @@ export class App implements OnInit {
       criadoEmUtc: new Date().toISOString()
     };
 
-    this.suspensoesLocais.set([...this.suspensoesLocais(), tempItem]);
+    const snapshotSuspensoes = this.suspensoesLocais();
+    this.suspensoesLocais.set([...snapshotSuspensoes, tempItem]);
     this.novaSuspensaoDescricaoInput.set('');
     this.persistirContingenciaLocalTenant(tenant);
 
@@ -1719,16 +1734,27 @@ export class App implements OnInit {
           );
           this.persistirContingenciaLocalTenant(tenant);
         },
-        error: () => {}
+        error: (err) =>
+          this.notificarFalhaPersistencia('salvar a suspensão local', err, () => {
+            this.suspensoesLocais.set(snapshotSuspensoes);
+            this.persistirContingenciaLocalTenant(tenant);
+          })
       });
   }
 
   removerSuspensaoLocal(id: string) {
     const tenant = this.tenantIdAtivo();
-    this.suspensoesLocais.set(this.suspensoesLocais().filter((s) => s.id !== id));
+    const snapshotSuspensoes = this.suspensoesLocais();
+    this.suspensoesLocais.set(snapshotSuspensoes.filter((s) => s.id !== id));
     this.persistirContingenciaLocalTenant(tenant);
 
-    this.processoService.removerSuspensaoLocal(tenant, id).subscribe({ error: () => {} });
+    this.processoService.removerSuspensaoLocal(tenant, id).subscribe({
+      error: (err) =>
+        this.notificarFalhaPersistencia('remover a suspensão local', err, () => {
+          this.suspensoesLocais.set(snapshotSuspensoes);
+          this.persistirContingenciaLocalTenant(tenant);
+        })
+    });
   }
 
   exportarPrazoIcs() {
@@ -1786,7 +1812,8 @@ export class App implements OnInit {
       atualizadoEmUtc: new Date().toISOString()
     };
 
-    this.tarefasKanban.set([nova, ...this.tarefasKanban()]);
+    const snapshotTarefas = this.tarefasKanban();
+    this.tarefasKanban.set([nova, ...snapshotTarefas]);
     this.persistirContingenciaLocalTenant(tenant);
     this.tarefaCriadaFeedback.set(true);
     setTimeout(() => this.tarefaCriadaFeedback.set(false), 2800);
@@ -1804,7 +1831,14 @@ export class App implements OnInit {
         diasPrazo: nova.diasPrazo,
         prazoEmDobro: nova.prazoEmDobro
       })
-      .subscribe({ error: () => {} });
+      .subscribe({
+        error: (err) =>
+          this.notificarFalhaPersistencia('criar a tarefa no Kanban', err, () => {
+            this.tarefasKanban.set(snapshotTarefas);
+            this.tarefaCriadaFeedback.set(false);
+            this.persistirContingenciaLocalTenant(tenant);
+          })
+      });
   }
 
   adicionarTarefaManualKanban() {
@@ -1830,7 +1864,8 @@ export class App implements OnInit {
       atualizadoEmUtc: new Date().toISOString()
     };
 
-    this.tarefasKanban.set([nova, ...this.tarefasKanban()]);
+    const snapshotTarefas = this.tarefasKanban();
+    this.tarefasKanban.set([nova, ...snapshotTarefas]);
     this.novaTarefaTituloInput.set('');
     this.persistirContingenciaLocalTenant(tenant);
 
@@ -1847,7 +1882,13 @@ export class App implements OnInit {
         diasPrazo: nova.diasPrazo,
         prazoEmDobro: nova.prazoEmDobro
       })
-      .subscribe({ error: () => {} });
+      .subscribe({
+        error: (err) =>
+          this.notificarFalhaPersistencia('adicionar a tarefa manual', err, () => {
+            this.tarefasKanban.set(snapshotTarefas);
+            this.persistirContingenciaLocalTenant(tenant);
+          })
+      });
   }
 
   moverTarefaKanban(tarefa: TarefaProcessual, novaColuna: StatusTarefaColuna) {
@@ -1906,9 +1947,16 @@ export class App implements OnInit {
 
   removerTarefaKanban(id: string) {
     const tenant = this.tenantIdAtivo();
-    this.tarefasKanban.set(this.tarefasKanban().filter((t) => t.id !== id));
+    const snapshotTarefas = this.tarefasKanban();
+    this.tarefasKanban.set(snapshotTarefas.filter((t) => t.id !== id));
     this.persistirContingenciaLocalTenant(tenant);
-    this.processoService.removerTarefaKanban(tenant, id).subscribe({ error: () => {} });
+    this.processoService.removerTarefaKanban(tenant, id).subscribe({
+      error: (err) =>
+        this.notificarFalhaPersistencia('remover a tarefa', err, () => {
+          this.tarefasKanban.set(snapshotTarefas);
+          this.persistirContingenciaLocalTenant(tenant);
+        })
+    });
   }
 
   // ============================================================================
@@ -1940,7 +1988,8 @@ export class App implements OnInit {
       atualizadoEmUtc: new Date().toISOString()
     };
 
-    this.tesesJuridicas.set([nova, ...this.tesesJuridicas()]);
+    const snapshotTeses = this.tesesJuridicas();
+    this.tesesJuridicas.set([nova, ...snapshotTeses]);
     this.novaTeseTituloInput.set('');
     this.novaTeseFundamentacaoInput.set('');
     this.novaTesePrecedenteInput.set('');
@@ -1965,15 +2014,26 @@ export class App implements OnInit {
           );
           this.persistirContingenciaLocalTenant(tenant);
         },
-        error: () => {}
+        error: (err) =>
+          this.notificarFalhaPersistencia('salvar a tese jurídica', err, () => {
+            this.tesesJuridicas.set(snapshotTeses);
+            this.persistirContingenciaLocalTenant(tenant);
+          })
       });
   }
 
   removerTeseJuridica(teseId: string) {
     const tenant = this.tenantIdAtivo();
-    this.tesesJuridicas.set(this.tesesJuridicas().filter((t) => t.id !== teseId));
+    const snapshotTeses = this.tesesJuridicas();
+    this.tesesJuridicas.set(snapshotTeses.filter((t) => t.id !== teseId));
     this.persistirContingenciaLocalTenant(tenant);
-    this.processoService.removerTeseJuridica(tenant, teseId).subscribe({ error: () => {} });
+    this.processoService.removerTeseJuridica(tenant, teseId).subscribe({
+      error: (err) =>
+        this.notificarFalhaPersistencia('remover a tese jurídica', err, () => {
+          this.tesesJuridicas.set(snapshotTeses);
+          this.persistirContingenciaLocalTenant(tenant);
+        })
+    });
   }
 
   copiarModeloArgumentacaoTese(tese: TeseJuridicaTenant) {
@@ -2016,9 +2076,13 @@ export class App implements OnInit {
       aplicadaEmUtc: new Date().toISOString()
     };
 
-    this.historicoAplicacoesTeses.set([novaAplic, ...this.historicoAplicacoesTeses()]);
+    const snapshotHistorico = this.historicoAplicacoesTeses();
+    const snapshotTeses = this.tesesJuridicas();
+    const snapshotTarefas = this.tarefasKanban();
+
+    this.historicoAplicacoesTeses.set([novaAplic, ...snapshotHistorico]);
     this.tesesJuridicas.set(
-      this.tesesJuridicas().map((t) =>
+      snapshotTeses.map((t) =>
         t.id === tese.id
           ? {
               ...t,
@@ -2047,7 +2111,7 @@ export class App implements OnInit {
         criadoEmUtc: new Date().toISOString(),
         atualizadoEmUtc: new Date().toISOString()
       };
-      this.tarefasKanban.set([novaTarefa, ...this.tarefasKanban()]);
+      this.tarefasKanban.set([novaTarefa, ...snapshotTarefas]);
     }
 
     this.persistirContingenciaLocalTenant(tenant);
@@ -2071,7 +2135,14 @@ export class App implements OnInit {
           if (res.teses?.length) this.tesesJuridicas.set(res.teses);
           this.persistirContingenciaLocalTenant(tenant);
         },
-        error: () => {}
+        error: (err) =>
+          this.notificarFalhaPersistencia('registrar a aplicação da tese', err, () => {
+            this.historicoAplicacoesTeses.set(snapshotHistorico);
+            this.tesesJuridicas.set(snapshotTeses);
+            if (criarNoKanban) this.tarefasKanban.set(snapshotTarefas);
+            this.teseAplicadaFeedback.set(null);
+            this.persistirContingenciaLocalTenant(tenant);
+          })
       });
   }
 
@@ -2634,7 +2705,13 @@ ${textoEditado
       this.persistirContingenciaLocalTenant(tenant);
       this.processoService
         .removerWatchlistTenant(tenant, proc.numeroCnjFormatado)
-        .subscribe({ error: () => {} });
+        .subscribe({
+          error: (err) =>
+            this.notificarFalhaPersistencia('remover da Watchlist', err, () => {
+              this.watchlist.set(atual);
+              this.persistirContingenciaLocalTenant(tenant);
+            })
+        });
     } else {
       const item: ProcessoWatchlistItem = {
         numeroCnjFormatado: proc.numeroCnjFormatado,
@@ -2658,7 +2735,13 @@ ${textoEditado
           totalMovimentacoesConhecidas: proc.movimentacoes?.length || 0,
           temNovidade: false
         })
-        .subscribe({ error: () => {} });
+        .subscribe({
+          error: (err) =>
+            this.notificarFalhaPersistencia('salvar na Watchlist', err, () => {
+              this.watchlist.set(atual);
+              this.persistirContingenciaLocalTenant(tenant);
+            })
+        });
     }
   }
 
@@ -2754,15 +2837,25 @@ ${textoEditado
       const chave = this.obterChaveNotaMagistrado(mag.nome);
       const texto = this.notaEscritorioTexto();
       localStorage.setItem(`ferreira_nota_${chave}`, texto);
-      this.notasJuizoTenant.set({ ...this.notasJuizoTenant(), [chave]: texto });
+      const snapshotNotas = this.notasJuizoTenant();
+      this.notasJuizoTenant.set({ ...snapshotNotas, [chave]: texto });
       this.persistirContingenciaLocalTenant(tenant);
       this.notaSalvaFeedback.set(true);
       setTimeout(() => this.notaSalvaFeedback.set(false), 2500);
 
       this.processoService
         .salvarNotaJuizoTenant(tenant, chave, texto)
-        .subscribe({ error: () => {} });
-    } catch {}
+        .subscribe({
+          error: (err) =>
+            this.notificarFalhaPersistencia('salvar a nota do juízo', err, () => {
+              this.notasJuizoTenant.set(snapshotNotas);
+              this.notaSalvaFeedback.set(false);
+              this.persistirContingenciaLocalTenant(tenant);
+            })
+        });
+    } catch (err) {
+      this.notificarFalhaPersistencia('salvar a nota do juízo localmente', err);
+    }
   }
 
   fecharDossieMagistrado() {

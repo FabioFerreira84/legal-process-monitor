@@ -1290,200 +1290,45 @@
 
         <!-- ABA KANBAN movida para rota principal com @defer -->
 
-        <!-- ABA TESES: BANCO DE TESES JURÍDICAS MULTI-TENANT & MOTOR DE RECOMENDAÇÃO TÁTICA -->
+        <!-- ABA TESES: BANCO DE TESES JURÍDICAS MULTI-TENANT (componente lazy via @defer) -->
         @if (abaAtiva() === 'teses') {
-          <div class="inteligencia-tab-content animate-fade-in">
-            <!-- MOTOR DE RECOMENDAÇÃO TÁTICA: CRUZA O QUE ESTÁ ACONTECENDO NO PROCESSO COM A TESE QUE DEVE SER USADA -->
-            <div class="legal-card-ai">
-              <div class="card-ai-header">
-                <div class="ai-badge-title">
-                  <div>
-                    <h4>Correspondência de Teses • {{ proc.numeroCnjFormatado }}</h4>
-                    <span class="subtitle">
-                      Cruzamento heurístico por palavras-chave entre andamento ("{{ proc.movimentacoes[0]?.titulo }}"), Classe ({{ proc.classe }}), Assunto ({{ proc.assunto }}) e o acervo de {{ nomeEscritorioAtivo() }}.
-                      @if (tenantIdAtivo() === 'escritorio-ferreira') {
-                        <strong class="lex-u-34"> (Contém registros iniciais de demonstração)</strong>
-                      }
-                    </span>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  (click)="formNovaTeseAberto.set(!formNovaTeseAberto())" class="lex-u-35">
-                  {{ formNovaTeseAberto() ? 'Fechar Formulário' : '+ Nova Tese' }}
-                </button>
-              </div>
-
-              @if (teseAplicadaFeedback()) {
-                <div class="lex-u-36">
-                  ✓ {{ teseAplicadaFeedback() }}
-                </div>
-              }
-
-              <!-- FORMULÁRIO DE CADASTRO DE NOVA TESE DO ESCRITÓRIO -->
-              @if (formNovaTeseAberto()) {
-                <div class="lex-u-37">
-                  <h5 class="lex-u-38">📚 Adicionar Tese Jurídica ao Banco do Escritório ({{ tenantIdAtivo() }})</h5>
-                  <div class="lex-u-39">
-                    <input
-                      type="text"
-                      [ngModel]="novaTeseTituloInput()"
-                      (ngModelChange)="novaTeseTituloInput.set($event)"
-                      placeholder="Título da Tese (ex: Impenhorabilidade da Pequena Propriedade Rural - Tema 961 STF)" class="lex-u-40" />
-                    <input
-                      type="text"
-                      [ngModel]="novaTeseAreaInput()"
-                      (ngModelChange)="novaTeseAreaInput.set($event)"
-                      placeholder="Área do Direito (ex: Execução Civil / Tribunais Superiores)" class="lex-u-40" />
-                    <input
-                      type="text"
-                      [ngModel]="novaTeseGatilhosInput()"
-                      (ngModelChange)="novaTeseGatilhosInput.set($event)"
-                      placeholder="Eventos Gatilho separados por vírgula (ex: Penhora, SISBAJUD, Agravo)" class="lex-u-40" />
-                  </div>
-                  <div class="lex-u-39">
-                    <input
-                      type="text"
-                      [ngModel]="novaTeseFundamentacaoInput()"
-                      (ngModelChange)="novaTeseFundamentacaoInput.set($event)"
-                      placeholder="Fundamentação Legal (ex: Art. 833, VIII, do CPC/2015 e Art. 5º, XXVI, CF/88)" class="lex-u-40" />
-                    <input
-                      type="text"
-                      [ngModel]="novaTesePrecedenteInput()"
-                      (ngModelChange)="novaTesePrecedenteInput.set($event)"
-                      placeholder="Precedente-Chave / Tema / Súmula (ex: STF Tema 961 / Súmula 182 STJ)" class="lex-u-40" />
-                  </div>
-                  <textarea
-                    [ngModel]="novaTeseModeloInput()"
-                    (ngModelChange)="novaTeseModeloInput.set($event)"
-                    rows="3"
-                    placeholder="Modelo de Argumentação / Parágrafo Padrão para Petição..." class="lex-u-41"></textarea>
-                  <button
-                    type="button"
-                    (click)="salvarNovaTeseJuridica()" class="lex-u-42">
-                    ✓ Salvar Tese no Banco SQLite do Escritório
-                  </button>
-                </div>
-              }
-
-              <!-- LISTA DE TESES RANQUEADAS PELO MOTOR DE RECOMENDAÇÃO -->
-              @if (recomendacoesTesesAtuais().length === 0) {
-                <p class="lex-u-43">
-                  Nenhuma tese cadastrada neste workspace ainda. Clique em <strong>+ Cadastrar Nova Tese no Acervo</strong> acima.
-                </p>
-              } @else {
-                <div class="lex-u-44">
-                  @for (rec of recomendacoesTesesAtuais(); track rec.tese.id) {
-                    <div
-                      class="lex-u-45"
-                      [style.borderColor]="rec.scoreAderencia >= 75 ? 'rgba(16, 185, 129, 0.55)' : rec.scoreAderencia >= 45 ? 'rgba(59, 130, 246, 0.45)' : 'rgba(255,255,255,0.12)'"
-                    >
-                      <div class="lex-u-46">
-                        <div>
-                          <span class="lex-u-47">
-                            Score {{ rec.scoreAderencia }} (palavras-chave) • {{ rec.nivelAderencia }}
-                          </span>
-                          <span class="lex-u-48">{{ rec.tese.areaDireito }}</span>
-                          @if (rec.jaUtilizadaNesteProcesso) {
-                            <span class="lex-u-49">
-                              Aplicada neste processo
-                            </span>
-                          }
-                        </div>
-                        <div class="lex-u-50">
-                          <span class="lex-u-51">
-                            {{ rec.tese.totalUsos }} registro(s) no acervo
-                            @if (rec.tese.ultimoProcessoAplicado) {
-                              • Último: {{ rec.tese.ultimoProcessoAplicado }}
-                            }
-                          </span>
-                          <button
-                            type="button"
-                            (click)="removerTeseJuridica(rec.tese.id)"
-                            title="Remover tese do acervo" class="lex-u-52">✕</button>
-                        </div>
-                      </div>
-
-                      <h5 class="lex-u-53">{{ rec.tese.titulo }}</h5>
-
-                      <div class="lex-u-54">
-                        <strong class="lex-u-55">Critério de correspondência:</strong> {{ rec.motivoEnquadramento }}
-                      </div>
-
-                      <div class="lex-u-56">
-                        <div>
-                          <strong class="lex-u-57">Fundamentação Legal:</strong><br>
-                          {{ rec.tese.fundamentacaoLegal }}
-                        </div>
-                        <div>
-                          <strong class="lex-u-34">Precedente / Súmula de referência:</strong><br>
-                          {{ rec.tese.precedenteChave }}
-                        </div>
-                      </div>
-
-                      <div class="lex-u-58">{{ rec.tese.modeloArgumentacao }}</div>
-
-                      <div class="lex-u-26">
-                        <button
-                          type="button"
-                          (click)="aplicarTeseNoProcessoAtual(rec.tese, true)" class="lex-u-59">
-                          Aplicar Tese + Criar Tarefa
-                        </button>
-                        <button
-                          type="button"
-                          (click)="gerarMinutaDeTese(rec.tese)" class="lex-u-60">
-                          Gerar Minuta (.DOC)
-                        </button>
-                        <button
-                          type="button"
-                          (click)="copiarModeloArgumentacaoTese(rec.tese)" class="lex-u-61">
-                          {{ teseCopiadaId() === rec.tese.id ? 'Argumentação copiada' : 'Copiar Esqueleto' }}
-                        </button>
-                      </div>
-                    </div>
-                  }
-                </div>
-              }
-            </div>
-
-            <!-- HISTÓRICO AUDITÁVEL DE TESES APLICADAS PELO ESCRITÓRIO -->
-            <div class="legal-card-ai">
-              <div class="card-ai-header">
-                <div class="ai-badge-title">
-                  <span class="icon">📂</span>
-                  <div>
-                    <h4>Memória Institucional • Histórico de Teses Utilizadas nos Processos</h4>
-                    <span class="subtitle">Registro permanente de qual tese foi invocada em cada processo, em qual momento processual e com qual desfecho</span>
-                  </div>
-                </div>
-                <span class="prazos-status-tag">{{ historicoAplicacoesTeses().length }} registro(s)</span>
-              </div>
-
-              @if (historicoAplicacoesTeses().length === 0) {
-                <p class="lex-u-62">Nenhuma aplicação de tese registrada ainda neste escritório.</p>
-              } @else {
-                <div class="lex-u-63">
-                  @for (ap of historicoAplicacoesTeses(); track ap.id) {
-                    <div class="lex-u-64">
-                      <div>
-                        <span class="lex-u-65">Processo: {{ ap.numeroProcesso }}</span>
-                        <strong class="lex-u-66">{{ ap.tituloTese }}</strong>
-                        <span class="lex-u-67">Momento/Ato: {{ ap.eventoContexto }}</span>
-                      </div>
-                      <div class="lex-u-68">
-                        <span class="lex-u-69">
-                          {{ ap.resultadoEsperadoOuObtido }}
-                        </span>
-                        <div class="lex-u-70">
-                          👤 {{ ap.responsavel }} • {{ ap.aplicadaEmUtc | date:'dd/MM/yyyy' }}
-                        </div>
-                      </div>
-                    </div>
-                  }
-                </div>
-              }
-            </div>
-          </div>
+          @defer {
+            <app-teses-panel
+              [tenantId]="tenantIdAtivo()"
+              [nomeEscritorio]="nomeEscritorioAtivo()"
+              [cnj]="proc.numeroCnjFormatado"
+              [ultimoAndamento]="proc.movimentacoes[0]?.titulo || ''"
+              [classe]="proc.classe || ''"
+              [assunto]="proc.assunto || ''"
+              [recomendacoes]="recomendacoesTesesAtuais()"
+              [historico]="historicoAplicacoesTeses()"
+              [formAberto]="formNovaTeseAberto()"
+              [feedbackAplicacao]="teseAplicadaFeedback()"
+              [teseCopiadaId]="teseCopiadaId()"
+              [novoTitulo]="novaTeseTituloInput()"
+              [novaArea]="novaTeseAreaInput()"
+              [novosGatilhos]="novaTeseGatilhosInput()"
+              [novaFundamentacao]="novaTeseFundamentacaoInput()"
+              [novoPrecedente]="novaTesePrecedenteInput()"
+              [novoModelo]="novaTeseModeloInput()"
+              (toggleFormNova)="formNovaTeseAberto.set(!formNovaTeseAberto())"
+              (novoTituloChange)="novaTeseTituloInput.set($event)"
+              (novaAreaChange)="novaTeseAreaInput.set($event)"
+              (novosGatilhosChange)="novaTeseGatilhosInput.set($event)"
+              (novaFundamentacaoChange)="novaTeseFundamentacaoInput.set($event)"
+              (novoPrecedenteChange)="novaTesePrecedenteInput.set($event)"
+              (novoModeloChange)="novaTeseModeloInput.set($event)"
+              (salvarTese)="salvarNovaTeseJuridica()"
+              (removerTese)="removerTeseJuridica($event)"
+              (aplicarTese)="aplicarTeseNoProcessoAtual($event, true)"
+              (gerarMinuta)="gerarMinutaDeTese($event)"
+              (copiarModelo)="copiarModeloArgumentacaoTese($event)"
+            />
+          } @loading (minimum 160ms) {
+            <app-skeleton-loader />
+          } @placeholder {
+            <app-skeleton-loader />
+          }
         }
 
         <!-- ABA 3: DOCUMENTOS PÚBLICOS E ACÓRDÃOS -->

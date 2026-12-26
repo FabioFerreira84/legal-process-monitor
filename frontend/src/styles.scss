@@ -183,10 +183,14 @@ html[data-theme="paper"] {
     }
   }
 
-  .process-master-card .action-btn-primary,
-  .process-master-card .action-btn-primary span {
+  .process-master-card .action-btn-primary {
     background: #2563eb !important;
     border-color: #1d4ed8 !important;
+    color: #ffffff !important;
+  }
+
+  .process-master-card .action-btn-primary span {
+    background: transparent !important;
     color: #ffffff !important;
   }
 
