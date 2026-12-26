@@ -15,7 +15,6 @@ public sealed class SqliteSchemaMigrator
     private static readonly IReadOnlyList<Migration> Migrations =
     [
         new(1, "Baseline schema_migrations e pragmas WAL", """
-            PRAGMA journal_mode=WAL;
             CREATE TABLE IF NOT EXISTS _mig_baseline (id INTEGER PRIMARY KEY, note TEXT NOT NULL);
             """),
         new(2, "Indices de consulta para gestao multi-tenant", """
@@ -35,6 +34,7 @@ public sealed class SqliteSchemaMigrator
             """)
     ];
 
+    private static readonly object SyncLock = new();
     private readonly string _connectionString;
 
     public SqliteSchemaMigrator(string connectionString)
@@ -46,8 +46,23 @@ public sealed class SqliteSchemaMigrator
 
     public int AplicarPendentes()
     {
+        lock (SyncLock)
+        {
+            return AplicarPendentesCore();
+        }
+    }
+
+    private int AplicarPendentesCore()
+    {
         using var conn = new SqliteConnection(_connectionString);
         conn.Open();
+
+        // PRAGMA journal_mode=WAL não pode ser executado dentro de uma transação no SQLite
+        using (var wal = conn.CreateCommand())
+        {
+            wal.CommandText = "PRAGMA journal_mode=WAL;";
+            wal.ExecuteNonQuery();
+        }
 
         using (var init = conn.CreateCommand())
         {
@@ -95,7 +110,7 @@ public sealed class SqliteSchemaMigrator
             {
                 rec.Transaction = tx;
                 rec.CommandText = """
-                    INSERT INTO schema_migrations (version, description, applied_at_utc)
+                    INSERT OR IGNORE INTO schema_migrations (version, description, applied_at_utc)
                     VALUES ($v, $d, $dt);
                     """;
                 rec.Parameters.AddWithValue("$v", m.Version);
