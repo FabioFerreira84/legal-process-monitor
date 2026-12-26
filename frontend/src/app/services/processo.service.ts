@@ -2,6 +2,8 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable, of, throwError } from 'rxjs';
 import { API_BASE_URL } from '../tokens/api-base-url.token';
+import { ExportacaoService } from './exportacao.service';
+import { GestaoApiService } from './gestao-api.service';
 import { switchMap, map, catchError } from 'rxjs/operators';
 import {
   Processo,
@@ -43,6 +45,8 @@ import {
 export class ProcessoService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = inject(API_BASE_URL);
+  private readonly exportacao = inject(ExportacaoService);
+  private readonly gestao = inject(GestaoApiService);
 
   private headersTenant(tenantId: string): { headers: HttpHeaders } {
     return {
@@ -612,155 +616,50 @@ export class ProcessoService {
   }
 
   // ============================================================================
-  // EXPORTAÇÃO PDF PRÓPRIA (.NET 9 / QuestPDF) & GESTÃO (CLIENTES/FORNECEDORES/FINANCEIRO)
-  // ============================================================================
+  // EXPORTAÇÃO PDF/WORD/EXCEL/ICS (delegada a ExportacaoService)
   obterUrlExportarPdf(
     numeroProcesso: string,
-    params?: {
-      dataMarco?: string;
-      diasUteis?: number;
-      tribunal?: string;
-      classe?: string;
-      orgaoJulgador?: string;
-      ultimoAndamento?: string;
-    }
+    params?: { dataMarco?: string; diasUteis?: number; tribunal?: string; classe?: string; orgaoJulgador?: string; ultimoAndamento?: string }
   ): string {
-    const q = new URLSearchParams();
-    if (params?.dataMarco) q.set('dataMarco', params.dataMarco);
-    if (params?.diasUteis) q.set('diasUteis', String(params.diasUteis));
-    if (params?.tribunal) q.set('tribunal', params.tribunal);
-    if (params?.classe) q.set('classe', params.classe);
-    if (params?.orgaoJulgador) q.set('orgaoJulgador', params.orgaoJulgador);
-    if (params?.ultimoAndamento) q.set('ultimoAndamento', params.ultimoAndamento.slice(0, 600));
-    const qs = q.toString();
-    return `${this.baseUrl}/processos/${encodeURIComponent(numeroProcesso)}/exportar-pdf${qs ? '?' + qs : ''}`;
+    return this.exportacao.obterUrlExportarPdf(numeroProcesso, params);
   }
 
   baixarDossiePdfBlob(
     numeroProcesso: string,
-    params?: {
-      dataMarco?: string;
-      diasUteis?: number;
-      tribunal?: string;
-      classe?: string;
-      orgaoJulgador?: string;
-      ultimoAndamento?: string;
-    }
+    params?: { dataMarco?: string; diasUteis?: number; tribunal?: string; classe?: string; orgaoJulgador?: string; ultimoAndamento?: string }
   ): Observable<Blob> {
-    const url = this.obterUrlExportarPdf(numeroProcesso, params);
-    return this.http.get(url, { responseType: 'blob' });
+    return this.exportacao.baixarDossiePdfBlob(numeroProcesso, params);
   }
 
   baixarDossieWordBlob(
     numeroProcesso: string,
-    params?: {
-      tribunal?: string;
-      classe?: string;
-      orgaoJulgador?: string;
-      ultimoAndamento?: string;
-    }
+    params?: { tribunal?: string; classe?: string; orgaoJulgador?: string; ultimoAndamento?: string }
   ): Observable<Blob> {
-    const q = new URLSearchParams();
-    if (params?.tribunal) q.set('tribunal', params.tribunal);
-    if (params?.classe) q.set('classe', params.classe);
-    if (params?.orgaoJulgador) q.set('orgaoJulgador', params.orgaoJulgador);
-    if (params?.ultimoAndamento) q.set('ultimoAndamento', params.ultimoAndamento);
-    const qs = q.toString();
-    const url = `${this.baseUrl}/exportacoes/processos/${encodeURIComponent(numeroProcesso)}/dossie.docx${qs ? `?${qs}` : ''}`;
-    return this.http.get(url, { responseType: 'blob' });
+    return this.exportacao.baixarDossieWordBlob(numeroProcesso, params);
   }
 
   baixarContatosExcelBlob(tenantId: string): Observable<Blob> {
-    return this.http.get(`${this.baseUrl}/exportacoes/contatos.xlsx`, {
-      ...this.headersTenant(tenantId),
-      responseType: 'blob'
-    });
+    return this.exportacao.baixarContatosExcelBlob(tenantId);
   }
 
   baixarFinanceiroExcelBlob(tenantId: string): Observable<Blob> {
-    return this.http.get(`${this.baseUrl}/exportacoes/financeiro.xlsx`, {
-      ...this.headersTenant(tenantId),
-      responseType: 'blob'
-    });
-  }
-
-  consultarCnpjOficial(cnpj: string): Observable<{
-    cnpj: string;
-    razaoSocial: string;
-    nomeFantasia?: string | null;
-    situacaoCadastral?: string | null;
-    municipio?: string | null;
-    uf?: string | null;
-    logradouro?: string | null;
-    email?: string | null;
-    telefone?: string | null;
-  }> {
-    const digitos = (cnpj || '').replace(/\D/g, '');
-    return this.http.get<any>(`${this.baseUrl}/cadastros/cnpj/${encodeURIComponent(digitos)}`);
-  }
-
-  consultarCepOficial(cep: string): Observable<{
-    cep: string;
-    estado: string;
-    cidade: string;
-    bairro?: string | null;
-    rua?: string | null;
-  }> {
-    const digitos = (cep || '').replace(/\D/g, '');
-    return this.http.get<any>(`${this.baseUrl}/cadastros/cep/${encodeURIComponent(digitos)}`);
-  }
-
-  listarTagsProcesso(tenantId: string, cnj: string): Observable<Array<{ id: string; nome: string; corHex: string }>> {
-    return this.http.get<Array<{ id: string; nome: string; corHex: string }>>(
-      `${this.baseUrl}/processos/${encodeURIComponent(cnj)}/tags`,
-      this.headersTenant(tenantId)
-    );
-  }
-
-  adicionarTagProcesso(
-    tenantId: string,
-    cnj: string,
-    nome: string,
-    corHex = '#c9a24b'
-  ): Observable<{ id: string; nome: string; corHex: string }> {
-    return this.http.post<{ id: string; nome: string; corHex: string }>(
-      `${this.baseUrl}/processos/${encodeURIComponent(cnj)}/tags`,
-      { nome, corHex },
-      this.headersTenant(tenantId)
-    );
-  }
-
-  removerTagProcesso(tenantId: string, cnj: string, tagId: string): Observable<void> {
-    return this.http.delete<void>(
-      `${this.baseUrl}/processos/${encodeURIComponent(cnj)}/tags/${encodeURIComponent(tagId)}`,
-      this.headersTenant(tenantId)
-    );
-  }
-
-  exportarLgpdContato(tenantId: string, contatoId: string): Observable<unknown> {
-    return this.http.get(
-      `${this.baseUrl}/governanca/lgpd/exportar-contato/${encodeURIComponent(contatoId)}`,
-      this.headersTenant(tenantId)
-    );
+    return this.exportacao.baixarFinanceiroExcelBlob(tenantId);
   }
 
   baixarPrazoIcsBlob(
     numeroProcesso: string,
     params?: { dataMarco?: string; diasUteis?: number; tribunal?: string; classe?: string; orgaoJulgador?: string; prazoEmDobro?: boolean }
   ): Observable<Blob> {
-    const q = new URLSearchParams();
-    if (params?.dataMarco) q.set('dataMarco', params.dataMarco);
-    if (params?.diasUteis) q.set('diasUteis', String(params.diasUteis));
-    if (params?.tribunal) q.set('tribunal', params.tribunal);
-    if (params?.classe) q.set('classe', params.classe);
-    if (params?.orgaoJulgador) q.set('orgaoJulgador', params.orgaoJulgador);
-    if (params?.prazoEmDobro) q.set('prazoEmDobro', 'true');
-    const qs = q.toString();
-    return this.http.get(
-      `${this.baseUrl}/produtividade/processos/${encodeURIComponent(numeroProcesso)}/exportar-ics${qs ? `?${qs}` : ''}`,
-      { responseType: 'blob' }
-    );
+    return this.exportacao.baixarPrazoIcsBlob(numeroProcesso, params);
   }
+
+  // CADASTROS, TAGS, LGPD & FINANCEIRO (delegados a GestaoApiService)
+  consultarCnpjOficial(cnpj: string) { return this.gestao.consultarCnpjOficial(cnpj); }
+  consultarCepOficial(cep: string) { return this.gestao.consultarCepOficial(cep); }
+  listarTagsProcesso(tenantId: string, cnj: string) { return this.gestao.listarTagsProcesso(tenantId, cnj); }
+  adicionarTagProcesso(tenantId: string, cnj: string, nome: string, corHex = '#c9a24b') { return this.gestao.adicionarTagProcesso(tenantId, cnj, nome, corHex); }
+  removerTagProcesso(tenantId: string, cnj: string, tagId: string) { return this.gestao.removerTagProcesso(tenantId, cnj, tagId); }
+  exportarLgpdContato(tenantId: string, contatoId: string) { return this.gestao.exportarLgpdContato(tenantId, contatoId); }
 
   obterPreferenciasUsuario(tenantId: string): Observable<{
     telaInicial: string;
@@ -785,65 +684,20 @@ export class ProcessoService {
     );
   }
 
-  listarContatos(tenantId: string, tipo?: TipoContatoComercial): Observable<ContatoComercial[]> {
-    const q = tipo !== undefined ? `?tipo=${tipo}` : '';
-    return this.http.get<ContatoComercial[]>(`${this.baseUrl}/gestao/contatos${q}`, this.headersTenant(tenantId));
-  }
-
+  listarContatos(tenantId: string, tipo?: TipoContatoComercial): Observable<ContatoComercial[]> { return this.gestao.listarContatos(tenantId, tipo); }
   salvarContato(
     tenantId: string,
-    payload: {
-      id?: string;
-      tipo: TipoContatoComercial;
-      nome: string;
-      documento?: string | null;
-      email?: string | null;
-      telefone?: string | null;
-      categoria?: string | null;
-      numeroProcessoPrincipal?: string | null;
-      observacoes?: string | null;
-    }
-  ): Observable<ContatoComercial> {
-    return this.http.post<ContatoComercial>(`${this.baseUrl}/gestao/contatos`, payload, this.headersTenant(tenantId));
-  }
-
-  removerContato(tenantId: string, id: string): Observable<{ removido: boolean }> {
-    return this.http.delete<{ removido: boolean }>(`${this.baseUrl}/gestao/contatos/${encodeURIComponent(id)}`, this.headersTenant(tenantId));
-  }
-
-  listarLancamentos(tenantId: string, tipo?: TipoLancamentoFinanceiro): Observable<LancamentoFinanceiro[]> {
-    const q = tipo !== undefined ? `?tipo=${tipo}` : '';
-    return this.http.get<LancamentoFinanceiro[]>(`${this.baseUrl}/gestao/lancamentos${q}`, this.headersTenant(tenantId));
-  }
-
+    payload: { id?: string; tipo: TipoContatoComercial; nome: string; documento?: string | null; email?: string | null; telefone?: string | null; categoria?: string | null; numeroProcessoPrincipal?: string | null; observacoes?: string | null }
+  ): Observable<ContatoComercial> { return this.gestao.salvarContato(tenantId, payload); }
+  removerContato(tenantId: string, id: string): Observable<{ removido: boolean }> { return this.gestao.removerContato(tenantId, id); }
+  listarLancamentos(tenantId: string, tipo?: TipoLancamentoFinanceiro): Observable<LancamentoFinanceiro[]> { return this.gestao.listarLancamentos(tenantId, tipo); }
   salvarLancamento(
     tenantId: string,
-    payload: {
-      id?: string;
-      tipo: TipoLancamentoFinanceiro;
-      status: StatusLancamentoFinanceiro;
-      descricao: string;
-      valor: number;
-      dataVencimentoIso: string;
-      categoria?: string | null;
-      contatoId?: string | null;
-      numeroProcesso?: string | null;
-    }
-  ): Observable<LancamentoFinanceiro> {
-    return this.http.post<LancamentoFinanceiro>(`${this.baseUrl}/gestao/lancamentos`, payload, this.headersTenant(tenantId));
-  }
-
-  removerLancamento(tenantId: string, id: string): Observable<{ removido: boolean }> {
-    return this.http.delete<{ removido: boolean }>(`${this.baseUrl}/gestao/lancamentos/${encodeURIComponent(id)}`, this.headersTenant(tenantId));
-  }
-
-  obterResumoFinanceiro(tenantId: string): Observable<ResumoFinanceiroEscritorio> {
-    return this.http.get<ResumoFinanceiroEscritorio>(`${this.baseUrl}/gestao/resumo-financeiro`, this.headersTenant(tenantId));
-  }
-
-  obterRentabilidadePorProcesso(tenantId: string): Observable<RentabilidadeProcesso[]> {
-    return this.http.get<RentabilidadeProcesso[]>(`${this.baseUrl}/gestao/rentabilidade`, this.headersTenant(tenantId));
-  }
+    payload: { id?: string; tipo: TipoLancamentoFinanceiro; status: StatusLancamentoFinanceiro; descricao: string; valor: number; dataVencimentoIso: string; categoria?: string | null; contatoId?: string | null; numeroProcesso?: string | null }
+  ): Observable<LancamentoFinanceiro> { return this.gestao.salvarLancamento(tenantId, payload); }
+  removerLancamento(tenantId: string, id: string): Observable<{ removido: boolean }> { return this.gestao.removerLancamento(tenantId, id); }
+  obterResumoFinanceiro(tenantId: string): Observable<ResumoFinanceiroEscritorio> { return this.gestao.obterResumoFinanceiro(tenantId); }
+  obterRentabilidadePorProcesso(tenantId: string): Observable<RentabilidadeProcesso[]> { return this.gestao.obterRentabilidadePorProcesso(tenantId); }
 
   private normalizarNome(texto?: string): string {
     if (!texto) return '';

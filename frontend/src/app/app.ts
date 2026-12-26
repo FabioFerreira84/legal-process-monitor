@@ -20,6 +20,7 @@ import { InboxTriagemPanelComponent } from './components/inbox-triagem-panel.com
 import { GeradorPecasPanelComponent } from './components/gerador-pecas-panel.component';
 import { SkeletonLoaderComponent } from './components/skeleton-loader.component';
 import { TesesPanelComponent } from './components/teses-panel.component';
+import { MagistradoModalComponent } from './components/magistrado-modal.component';
 import { JurisprudenciaPanelComponent } from './components/jurisprudencia-panel.component';
 import { JurimetriaTpuPanelComponent } from './components/jurimetria-tpu-panel.component';
 import {
@@ -70,7 +71,7 @@ export interface CnjDecodificado {
 @Component({
   selector: 'app-workspace',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, GestaoPanelComponent, SecurityPlatformPanelComponent, JurisprudenciaPanelComponent, JurimetriaTpuPanelComponent, DossieTagsBarComponent, ProdutividadePanelComponent, WatchlistDrawerComponent, RadarDjenDrawerComponent, WorkspaceModalComponent, FichaPatrimonialModalComponent, MinutaModalComponent, LiquidacaoModalComponent, KanbanPanelComponent, InboxTriagemPanelComponent, GeradorPecasPanelComponent, SkeletonLoaderComponent, TesesPanelComponent],
+  imports: [CommonModule, FormsModule, RouterLink, GestaoPanelComponent, SecurityPlatformPanelComponent, JurisprudenciaPanelComponent, JurimetriaTpuPanelComponent, DossieTagsBarComponent, ProdutividadePanelComponent, WatchlistDrawerComponent, RadarDjenDrawerComponent, WorkspaceModalComponent, FichaPatrimonialModalComponent, MinutaModalComponent, LiquidacaoModalComponent, KanbanPanelComponent, InboxTriagemPanelComponent, GeradorPecasPanelComponent, SkeletonLoaderComponent, TesesPanelComponent, MagistradoModalComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss'
 })
