@@ -1634,122 +1634,16 @@
     }
   }
 
-  <!-- MODAL DE FICHA INSTITUCIONAL DO JUÍZO & NOTAS INTERNAS DO ESCRITÓRIO -->
+  <!-- MODAL DE FICHA INSTITUCIONAL DO JUÍZO & NOTAS INTERNAS (extraído para MagistradoModalComponent) -->
   @if (magistradoModalAberto() && magistradoSelecionado(); as mag) {
-    <div class="modal-backdrop animate-fade-in" (click)="fecharDossieMagistrado()">
-      <div class="magistrado-modal-card animate-slide-up" (click)="$event.stopPropagation()">
-        <div class="modal-close-header">
-          <span class="modal-badge-court">🏛️ {{ mag.tribunal }} • FICHA INSTITUCIONAL DO JUÍZO / RELATORIA</span>
-          <button class="close-btn" (click)="fecharDossieMagistrado()" type="button">✕</button>
-        </div>
-
-        <div class="magistrado-profile-hero">
-          <div class="magistrado-avatar">⚖️</div>
-          <div class="magistrado-title-group">
-            <h3>{{ mag.tituloFormatado || mag.nome }}</h3>
-            <span class="mag-cargo">{{ mag.cargo }} • {{ mag.varaOuCamara }}</span>
-            <span class="mag-comarca">{{ mag.comarcaOuSecao }}</span>
-          </div>
-        </div>
-
-        <!-- BALCÃO VIRTUAL COM 1-CLIQUE -->
-        @if (mag.balcaoVirtualUrl) {
-          <div class="balcao-virtual-action-card">
-            <div class="balcao-info">
-              <strong>📞 Portal Oficial do Balcão Virtual ({{ mag.tribunal }})</strong>
-              <p>{{ mag.horarioAtendimento || 'Atendimento telepresencial conforme expediente oficial do Tribunal' }}</p>
-            </div>
-            <a [href]="mag.balcaoVirtualUrl" target="_blank" rel="noopener" class="btn-balcao-direct">
-              Acessar Balcão Virtual Oficial →
-            </a>
-          </div>
-        }
-
-        <!-- CONTATOS INSTITUCIONAIS -->
-        <div class="mag-contacts-grid">
-          <div class="contact-box">
-            <span class="contact-lbl">Canal / Catálogo Oficial:</span>
-            <strong class="contact-val">{{ mag.emailGabinete || 'Consultar Catálogo Oficial do Tribunal' }}</strong>
-          </div>
-          <div class="contact-box">
-            <span class="contact-lbl">Telefone / PABX da Unidade:</span>
-            <strong class="contact-val">{{ mag.telefoneCartorio || 'Consultar Lista Telefônica Oficial' }}</strong>
-          </div>
-        </div>
-
-        <!-- ENQUADRAMENTO REGIMENTAL E PRECEDENTE DJEN -->
-        <div class="mag-tendencias-section">
-          <h5>⚖️ Competência Regimental, Disciplina Legal & Precedente Verificado</h5>
-          <div class="tendencia-item">
-            <strong>Competência & Rito Aplicável:</strong>
-            <p>{{ mag.tendenciaLiminares }}</p>
-          </div>
-          @if (mag.precedenteMarcante) {
-            <div class="tendencia-item">
-              <strong>Registro Verificado no DJEN/CNJ ou Autos:</strong>
-              <p>{{ mag.precedenteMarcante }}</p>
-            </div>
-          }
-          <div class="tendencia-item">
-            <strong>Gratuidade & Honorários (CPC/2015):</strong>
-            <p>{{ mag.tendenciaJusticaGratuita }} {{ mag.tendenciaHonorarios }}</p>
-          </div>
-        </div>
-
-        <!-- ACÓRDÃOS E JULGAMENTOS REAIS DO MAGISTRADO EXTRAÍDOS AO VIVO (DJEN/CNJ + CJSG) -->
-        @if (mag.julgamentosReaisRecentes && mag.julgamentosReaisRecentes.length > 0) {
-          <div class="mag-dicas-section mag-julgados-section">
-            <h5>📚 Julgamentos e Comunicações Reais Recentes deste Magistrado (DJEN/CNJ & CJSG)</h5>
-            <div class="mag-julgados-list">
-              @for (julg of mag.julgamentosReaisRecentes; track julg.numeroProcesso) {
-                <div class="mag-julgado-card">
-                  <div class="mag-julgado-head">
-                    <strong>{{ julg.numeroProcesso }} ({{ julg.tribunal }})</strong>
-                    <span>{{ julg.dataPublicacao }} • {{ julg.fonteOficial }}</span>
-                  </div>
-                  <p class="mag-julgado-ementa">{{ julg.ementaResumo }}</p>
-                </div>
-              }
-            </div>
-          </div>
-        }
-
-        <!-- DIRETRIZES DE RITO -->
-        <div class="mag-dicas-section">
-          <h5>🎯 Diretrizes Processuais e Regimentais da Unidade</h5>
-          <ul>
-            @for (dica of mag.dicasPeticionamento; track dica) {
-              <li>{{ dica }}</li>
-            }
-          </ul>
-        </div>
-
-        <!-- NOTAS INTERNAS DO ESCRITÓRIO (PERSISTIDAS EM LOCALSTORAGE) -->
-        <div class="mag-dicas-section mag-nota-section">
-          <h5>📝 Notas Internas do Seu Escritório para este Juízo / Câmara</h5>
-          <p class="mag-nota-help">
-            Registre observações reais de despacho, link específico da sala do Microsoft Teams/Zoom desta vara ou orientações da secretaria (salvo localmente no seu navegador):
-          </p>
-          <textarea
-            [ngModel]="notaEscritorioTexto()"
-            (ngModelChange)="notaEscritorioTexto.set($event)"
-            rows="3"
-            placeholder="Ex: Despacho de tutela urgente pelo Balcão Virtual às 14h; escrevente responsável; preferência em memoriais..." class="mag-nota-textarea"></textarea>
-          <div class="mag-nota-footer">
-            @if (notaSalvaFeedback()) {
-              <span class="mag-nota-saved">✓ Nota salva no navegador!</span>
-            }
-            <button type="button" (click)="salvarNotaEscritorio()" class="mag-nota-save-btn">
-              Salvar Nota do Escritório
-            </button>
-          </div>
-        </div>
-
-        <div class="modal-footer-actions">
-          <button class="btn-close-modal" (click)="fecharDossieMagistrado()" type="button">Fechar Ficha</button>
-        </div>
-      </div>
-    </div>
+    <app-magistrado-modal
+      [magistrado]="mag"
+      [notaTexto]="notaEscritorioTexto()"
+      [notaSalva]="notaSalvaFeedback()"
+      (notaTextoChange)="notaEscritorioTexto.set($event)"
+      (salvarNota)="salvarNotaEscritorio()"
+      (fechar)="fecharDossieMagistrado()"
+    />
   }
 
   <!-- DRAWER / PAINEL LATERAL DA WATCHLIST FORENSE (extraído para WatchlistDrawerComponent) -->
