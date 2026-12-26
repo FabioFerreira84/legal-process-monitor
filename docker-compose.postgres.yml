@@ -1,0 +1,31 @@
+# Stack opcional com PostgreSQL 16 para escala multi-réplica / SaaS
+# Uso: docker compose -f docker-compose.yml -f docker-compose.postgres.yml up -d
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: lexferreira-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: legalops
+      POSTGRES_USER: legalops
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_in_production}
+    ports:
+      - "5432:5432"
+    volumes:
+      - lexferreira_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U legalops -d legalops"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    environment:
+      Database__Provider: "PostgreSql"
+      ConnectionStrings__PostgreSql: "Host=postgres;Port=5432;Database=legalops;Username=legalops;Password=${POSTGRES_PASSWORD:-change_me_in_production}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  lexferreira_pgdata:

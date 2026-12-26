@@ -44,7 +44,17 @@ builder.Host.UseSerilog((context, services, configuration) =>
         .WriteTo.Console(new CompactJsonFormatter());
 });
 
-// Configurações
+// Configurações & validação fail-fast do provedor de banco de dados
+var dbProvider = (builder.Configuration["Database:Provider"] ?? "Sqlite").Trim();
+if (string.Equals(dbProvider, "PostgreSql", StringComparison.OrdinalIgnoreCase))
+{
+    var pgConn = builder.Configuration.GetConnectionString("PostgreSql");
+    if (string.IsNullOrWhiteSpace(pgConn))
+    {
+        throw new InvalidOperationException(
+            "Database:Provider está configurado como PostgreSql, mas ConnectionStrings:PostgreSql não foi informada. Consulte docs/MIGRACAO-POSTGRESQL.md.");
+    }
+}
 builder.Services.Configure<DataJudSettings>(builder.Configuration.GetSection(DataJudSettings.SectionName));
 builder.Services.Configure<MongoSettings>(builder.Configuration.GetSection(MongoSettings.SectionName));
 

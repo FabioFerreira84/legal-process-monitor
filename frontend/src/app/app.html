@@ -813,17 +813,17 @@
                 </div>
                 <div class="capa-cell">
                   <label>Valor da Causa & Liquidação (Lei 14.905/2024)</label>
-                  <div class="val highlight-gold lex-u-1">
+                  <div class="val highlight-gold capa-valor-row">
                     <div>
                       @if (proc.valorCausa !== null && proc.valorCausa !== undefined) {
                         {{ proc.valorCausa | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}
                       } @else {
-                        <span class="lex-u-2">Não informado pela fonte pública</span>
+                        <span class="capa-valor-muted">Não informado pela fonte pública</span>
                       }
                     </div>
                     <button
                       type="button"
-                      (click)="abrirCalculadoraFinanceiraBacen()" class="lex-u-3">
+                      (click)="abrirCalculadoraFinanceiraBacen()" class="capa-calc-btn">
                       💰 Atualizar IPCA/SELIC (Bacen) + Honorários
                     </button>
                   </div>
@@ -856,11 +856,11 @@
                         <span class="adv-icon">⚖️ {{ env.papel?.includes('Causa Própria') ? 'Patrona em Causa Própria:' : (env.tipoPolo === 'Ativo' ? 'Patrono(a) do Autor:' : 'Advogado(a) de Defesa:') }}</span>
                         <span class="adv-nome">{{ env.oab || 'Patrono Habilitado nos Autos com Procuração' }}</span>
                       </div>
-                      <div class="intimacao-eletronica-row lex-u-4">
+                      <div class="intimacao-eletronica-row capa-parte-actions">
                         <span><span class="check-icon">✓</span> Intimação Eletrônica Ativa via Portal do Tribunal</span>
                         <button
                           type="button"
-                          (click)="abrirFichaPatrimonialParte(env.nome)" class="lex-u-5">
+                          (click)="abrirFichaPatrimonialParte(env.nome)" class="capa-ficha-btn">
                           🏢 Ficha Patrimonial / QSA & Diários Oficiais
                         </button>
                       </div>
@@ -913,33 +913,33 @@
 
               <!-- CONTROLES INTERATIVOS DE SIMULAÇÃO DE PRAZO -->
               @if (termoFatalCalculado(); as prazo) {
-                <div class="lex-u-6">
-                  <span class="lex-u-7">Simular Prazo:</span>
+                <div class="prazo-sim-bar">
+                  <span class="prazo-sim-label">Simular Prazo:</span>
                   <button type="button" (click)="selecionarPrazoBase(5)"
                     [style.background]="prazo.diasPrazoBase === 5 ? 'rgba(59, 130, 246, 0.25)' : 'rgba(255,255,255,0.04)'"
-                    [style.borderColor]="prazo.diasPrazoBase === 5 ? '#3b82f6' : 'rgba(255,255,255,0.12)'" class="lex-u-8">
+                    [style.borderColor]="prazo.diasPrazoBase === 5 ? '#3b82f6' : 'rgba(255,255,255,0.12)'" class="prazo-sim-btn">
                     5 dias úteis (Embargos)
                   </button>
                   <button type="button" (click)="selecionarPrazoBase(10)"
                     [style.background]="prazo.diasPrazoBase === 10 ? 'rgba(59, 130, 246, 0.25)' : 'rgba(255,255,255,0.04)'"
-                    [style.borderColor]="prazo.diasPrazoBase === 10 ? '#3b82f6' : 'rgba(255,255,255,0.12)'" class="lex-u-8">
+                    [style.borderColor]="prazo.diasPrazoBase === 10 ? '#3b82f6' : 'rgba(255,255,255,0.12)'" class="prazo-sim-btn">
                     10 dias úteis (Informações/MS)
                   </button>
                   <button type="button" (click)="selecionarPrazoBase(15)"
                     [style.background]="prazo.diasPrazoBase === 15 ? 'rgba(59, 130, 246, 0.25)' : 'rgba(255,255,255,0.04)'"
-                    [style.borderColor]="prazo.diasPrazoBase === 15 ? '#3b82f6' : 'rgba(255,255,255,0.12)'" class="lex-u-8">
+                    [style.borderColor]="prazo.diasPrazoBase === 15 ? '#3b82f6' : 'rgba(255,255,255,0.12)'" class="prazo-sim-btn">
                     15 dias úteis (Recurso/Geral)
                   </button>
 
                   <button type="button" (click)="alternarModoDjen()"
                     [style.background]="ehDisponibilizacaoDjenAtivo() ? 'rgba(16, 185, 129, 0.2)' : 'rgba(255,255,255,0.04)'"
-                    [style.borderColor]="ehDisponibilizacaoDjenAtivo() ? '#10b981' : 'rgba(255,255,255,0.12)'" class="lex-u-8">
+                    [style.borderColor]="ehDisponibilizacaoDjenAtivo() ? '#10b981' : 'rgba(255,255,255,0.12)'" class="prazo-sim-btn">
                     {{ ehDisponibilizacaoDjenAtivo() ? '✓ Sistemática DJEN (Disp. → Pub. D+1 → Início D+2)' : 'Intimação Direta (Início D+1)' }}
                   </button>
 
                   <button type="button" (click)="alternarPrazoEmDobro()"
                     [style.background]="prazoEmDobroAtivo() ? 'rgba(245, 158, 11, 0.22)' : 'rgba(255,255,255,0.04)'"
-                    [style.borderColor]="prazoEmDobroAtivo() ? '#f59e0b' : 'rgba(255,255,255,0.12)'" class="lex-u-8">
+                    [style.borderColor]="prazoEmDobroAtivo() ? '#f59e0b' : 'rgba(255,255,255,0.12)'" class="prazo-sim-btn">
                     {{ prazoEmDobroAtivo() ? '✓ Prazo em Dobro Ativo (Art. 183/186 CPC)' : 'Prazo Simples (Ativar Dobro Art. 183/186)' }}
                   </button>
                 </div>
@@ -963,13 +963,13 @@
                   </div>
                 </div>
 
-                <div class="lex-u-9">
+                <div class="prazo-memoria">
                   <strong>Fundamento Legal:</strong> {{ prazo.baseLegal }}
                   @if (prazo.feriadosConsiderados && prazo.feriadosConsiderados.length > 0) {
-                    <div class="lex-u-10">
+                    <div class="prazo-memoria-alert">
                       📅 <strong>Feriados / Suspensões deduzidos no período:</strong>
                       @for (fer of prazo.feriadosConsiderados; track fer.data) {
-                        <span class="lex-u-11">
+                        <span class="prazo-memoria-chip">
                           {{ fer.data }} — {{ fer.descricao }}
                         </span>
                       }
@@ -978,34 +978,34 @@
                 </div>
 
                 <!-- BARRA DE AÇÕES EXECUTIVAS DO PRAZO: AGENDA .ICS, GOOGLE CALENDAR, KANBAN & SUSPENSÕES LOCAIS -->
-                <div class="lex-u-12">
+                <div class="prazo-toolbar">
                   <button
                     type="button"
-                    (click)="exportarPrazoIcs()" class="lex-u-13">
+                    (click)="exportarPrazoIcs()" class="prazo-btn-ics">
                     📅 Exportar Agenda .ICS (Outlook / Apple • Alarmes D-2 e D-1)
                   </button>
 
                   <a
                     [href]="urlGoogleCalendarPrazo()"
                     target="_blank"
-                    rel="noopener" class="lex-u-14">
+                    rel="noopener" class="prazo-btn-gcal">
                     🗓️ Adicionar ao Google Calendar (1 Clique) ↗
                   </a>
 
                   <button
                     type="button"
-                    (click)="criarTarefaAPartirDaCalculadora()" class="lex-u-15">
+                    (click)="criarTarefaAPartirDaCalculadora()" class="prazo-btn-kanban">
                     📋 Enviar Prazo para o Quadro Kanban
                   </button>
 
                   <button
                     type="button"
-                    (click)="formSuspensaoAberto.set(!formSuspensaoAberto())" class="lex-u-16">
+                    (click)="formSuspensaoAberto.set(!formSuspensaoAberto())" class="prazo-btn-suspensao">
                     ⚙️ Suspensões Locais / Provimentos ({{ suspensoesLocais().length }})
                   </button>
 
                   @if (tarefaCriadaFeedback()) {
-                    <span class="lex-u-17">
+                    <span class="prazo-feedback-ok">
                       ✓ Prazo enviado para o Quadro Kanban do Escritório!
                     </span>
                   }
@@ -1013,45 +1013,45 @@
 
                 <!-- GERENCIADOR DE SUSPENSÕES FORENSES LOCAIS / PROVIMENTOS AVULSOS DO ESCRITÓRIO -->
                 @if (formSuspensaoAberto()) {
-                  <div class="lex-u-18">
-                    <div class="lex-u-19">
+                  <div class="suspensao-card">
+                    <div class="suspensao-title">
                       🏛️ Cadastro de Suspensões Forenses Locais & Indisponibilidades ({{ nomeEscritorioAtivo() }})
                     </div>
-                    <p class="lex-u-20">
+                    <p class="suspensao-desc">
                       Adicione feriados municipais do interior, suspensões por Provimento CSM ou certidões de indisponibilidade do sistema (Art. 224, § 1º CPC). A calculadora recalcula o termo fatal imediatamente.
                     </p>
-                    <div class="lex-u-21">
+                    <div class="suspensao-form-row">
                       <input
                         type="date"
                         [ngModel]="novaSuspensaoDataInput()"
-                        (ngModelChange)="novaSuspensaoDataInput.set($event)" class="lex-u-22" />
+                        (ngModelChange)="novaSuspensaoDataInput.set($event)" class="suspensao-input-date" />
                       <input
                         type="text"
                         [ngModel]="novaSuspensaoDescricaoInput()"
                         (ngModelChange)="novaSuspensaoDescricaoInput.set($event)"
-                        placeholder="Ex: Provimento CSM nº 2.750/2026 - Indisponibilidade e-SAJ ou Feriado Municipal de Guarulhos" class="lex-u-23" />
+                        placeholder="Ex: Provimento CSM nº 2.750/2026 - Indisponibilidade e-SAJ ou Feriado Municipal de Guarulhos" class="suspensao-input-text" />
                       <button
                         type="button"
-                        (click)="adicionarSuspensaoLocal()" class="lex-u-24">
+                        (click)="adicionarSuspensaoLocal()" class="suspensao-btn-add">
                         + Registrar Suspensão
                       </button>
                       <button
                         type="button"
                         (click)="sincronizarFeriadosForensesOficiais()"
-                        [disabled]="sincronizandoFeriadosOficiais()" class="lex-u-25">
+                        [disabled]="sincronizandoFeriadosOficiais()" class="suspensao-btn-sync">
                         {{ sincronizandoFeriadosOficiais() ? '⏳ Sincronizando...' : '🔄 Importar Feriados Oficiais 2026 (BrasilAPI + Forenses)' }}
                       </button>
                     </div>
 
                     @if (suspensoesLocais().length > 0) {
-                      <div class="lex-u-26">
+                      <div class="suspensao-chip-list">
                         @for (susp of suspensoesLocais(); track susp.id) {
-                          <div class="lex-u-27">
+                          <div class="suspensao-chip">
                             <span><strong>{{ susp.data }}</strong> ({{ susp.comarcaOuTribunal }}): {{ susp.descricao }}</span>
                             <button
                               type="button"
                               (click)="removerSuspensaoLocal(susp.id)"
-                              title="Remover suspensão" class="lex-u-28">✕</button>
+                              title="Remover suspensão" class="suspensao-chip-remove">✕</button>
                           </div>
                         }
                       </div>
@@ -1062,7 +1062,7 @@
 
               @if (simulacoesPrazo(); as sim) {
                 <div class="prazos-grid">
-                  <div class="prazo-box lex-u-29" [class.urgent]="!sim.embargos5d.precluso" (click)="selecionarPrazoBase(5)">
+                  <div class="prazo-box is-clickable" [class.urgent]="!sim.embargos5d.precluso" (click)="selecionarPrazoBase(5)">
                     <span class="prazo-type">Embargos de Declaração</span>
                     <strong class="prazo-days">5 dias úteis</strong>
                     <span class="prazo-base">Art. 1.023 do CPC/2015</span>
@@ -1072,7 +1072,7 @@
                     </div>
                   </div>
 
-                  <div class="prazo-box warning lex-u-29" (click)="selecionarPrazoBase(15)">
+                  <div class="prazo-box warning is-clickable" (click)="selecionarPrazoBase(15)">
                     <span class="prazo-type">Recurso / Contrarrazões</span>
                     <strong class="prazo-days">15 dias úteis</strong>
                     <span class="prazo-base">Art. 1.003, § 5º do CPC/2015</span>
@@ -1251,7 +1251,7 @@
                     <span class="subtitle">Intimações, despachos e ementas autênticas extraídas da API Nacional do CNJ (comunicaapi.pje.jus.br)</span>
                   </div>
                 </div>
-                <a [href]="urlPesquisaJurisprudenciaOficial()" target="_blank" rel="noopener" class="ai-confidence-badge lex-u-30">
+                <a [href]="urlPesquisaJurisprudenciaOficial()" target="_blank" rel="noopener" class="ai-confidence-badge doc-source-link">
                   Pesquisar Jurisprudência Oficial ({{ proc.tribunal }}) ↗
                 </a>
               </div>
@@ -1269,17 +1269,17 @@
                         <div class="caso-relator">Relator(a) / Juízo: {{ doc.magistradoRelator }}</div>
                       }
                       <p class="caso-ementa-resumo">"{{ doc.ementa || doc.conteudoTexto }}"</p>
-                      <div class="lex-u-31">
+                      <div class="doc-meta-actions">
                         <span class="caso-tag">{{ doc.situacao || 'DJEN/CNJ' }}</span>
                         @if (doc.urlOrigem) {
-                          <a [href]="doc.urlOrigem" target="_blank" rel="noopener" class="lex-u-32">Abrir Fonte Oficial ↗</a>
+                          <a [href]="doc.urlOrigem" target="_blank" rel="noopener" class="doc-official-url">Abrir Fonte Oficial ↗</a>
                         }
                       </div>
                     </div>
                   }
                 </div>
               } @else {
-                <p class="lex-u-33">
+                <p class="doc-empty-note">
                   Nenhuma publicação textual localizada no DJEN/CNJ para este número de processo. Utilize o botão acima para consultar o repositório oficial de jurisprudência do {{ proc.tribunal }}.
                 </p>
               }
@@ -1698,16 +1698,16 @@
 
         <!-- ACÓRDÃOS E JULGAMENTOS REAIS DO MAGISTRADO EXTRAÍDOS AO VIVO (DJEN/CNJ + CJSG) -->
         @if (mag.julgamentosReaisRecentes && mag.julgamentosReaisRecentes.length > 0) {
-          <div class="mag-dicas-section lex-u-71">
+          <div class="mag-dicas-section mag-julgados-section">
             <h5>📚 Julgamentos e Comunicações Reais Recentes deste Magistrado (DJEN/CNJ & CJSG)</h5>
-            <div class="lex-u-72">
+            <div class="mag-julgados-list">
               @for (julg of mag.julgamentosReaisRecentes; track julg.numeroProcesso) {
-                <div class="lex-u-73">
-                  <div class="lex-u-74">
+                <div class="mag-julgado-card">
+                  <div class="mag-julgado-head">
                     <strong>{{ julg.numeroProcesso }} ({{ julg.tribunal }})</strong>
                     <span>{{ julg.dataPublicacao }} • {{ julg.fonteOficial }}</span>
                   </div>
-                  <p class="lex-u-75">{{ julg.ementaResumo }}</p>
+                  <p class="mag-julgado-ementa">{{ julg.ementaResumo }}</p>
                 </div>
               }
             </div>
@@ -1725,21 +1725,21 @@
         </div>
 
         <!-- NOTAS INTERNAS DO ESCRITÓRIO (PERSISTIDAS EM LOCALSTORAGE) -->
-        <div class="mag-dicas-section lex-u-76">
+        <div class="mag-dicas-section mag-nota-section">
           <h5>📝 Notas Internas do Seu Escritório para este Juízo / Câmara</h5>
-          <p class="lex-u-77">
+          <p class="mag-nota-help">
             Registre observações reais de despacho, link específico da sala do Microsoft Teams/Zoom desta vara ou orientações da secretaria (salvo localmente no seu navegador):
           </p>
           <textarea
             [ngModel]="notaEscritorioTexto()"
             (ngModelChange)="notaEscritorioTexto.set($event)"
             rows="3"
-            placeholder="Ex: Despacho de tutela urgente pelo Balcão Virtual às 14h; escrevente responsável; preferência em memoriais..." class="lex-u-78"></textarea>
-          <div class="lex-u-79">
+            placeholder="Ex: Despacho de tutela urgente pelo Balcão Virtual às 14h; escrevente responsável; preferência em memoriais..." class="mag-nota-textarea"></textarea>
+          <div class="mag-nota-footer">
             @if (notaSalvaFeedback()) {
-              <span class="lex-u-80">✓ Nota salva no navegador!</span>
+              <span class="mag-nota-saved">✓ Nota salva no navegador!</span>
             }
-            <button type="button" (click)="salvarNotaEscritorio()" class="lex-u-81">
+            <button type="button" (click)="salvarNotaEscritorio()" class="mag-nota-save-btn">
               Salvar Nota do Escritório
             </button>
           </div>

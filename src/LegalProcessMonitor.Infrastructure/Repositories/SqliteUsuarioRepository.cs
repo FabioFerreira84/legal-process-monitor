@@ -37,11 +37,33 @@ public sealed class SqliteUsuarioRepository : IUsuarioRepository
                 nome TEXT NOT NULL,
                 role TEXT NOT NULL,
                 password_hash TEXT NOT NULL,
+                email_verificado INTEGER NOT NULL DEFAULT 0,
                 criado_em_utc TEXT NOT NULL
             );
             CREATE INDEX IF NOT EXISTS idx_usuarios_tenant ON usuarios (tenant_id);
+            CREATE TABLE IF NOT EXISTS auth_action_tokens (
+                token_hash TEXT PRIMARY KEY,
+                usuario_id TEXT NOT NULL,
+                tipo TEXT NOT NULL,
+                expira_em_utc TEXT NOT NULL,
+                usado INTEGER NOT NULL DEFAULT 0,
+                criado_em_utc TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_auth_action_tokens_user ON auth_action_tokens (usuario_id, tipo);
             """;
         cmd.ExecuteNonQuery();
+
+        // Migração aditiva segura para bancos SQLite pré-existentes
+        try
+        {
+            using var alter = conn.CreateCommand();
+            alter.CommandText = "ALTER TABLE usuarios ADD COLUMN email_verificado INTEGER NOT NULL DEFAULT 0;";
+            alter.ExecuteNonQuery();
+        }
+        catch (SqliteException ex) when (ex.SqliteErrorCode == 1 && ex.Message.Contains("duplicate column", StringComparison.OrdinalIgnoreCase))
+        {
+            // Coluna já existe — idempotente
+        }
     }
 
     public async Task<UsuarioSistema?> ObterPorEmailAsync(string email, CancellationToken ct = default)
@@ -126,6 +148,80 @@ public sealed class SqliteUsuarioRepository : IUsuarioRepository
 
         await cmd.ExecuteNonQueryAsync(ct);
         return salvo;
+    }
+
+    public async Task AtualizarSenhaAsync(string usuarioId, string novoPasswordHash, CancellationToken ct = default)
+    {
+        await using var conn = new SqliteConnection(_connectionString);
+        await conn.OpenAsync(ct);
+
+        await using var cmd = conn.CreateCommand();
+        cmd.CommandText = "UPDATE usuarios SET password_hash = @hash WHERE id = @id;";
+        cmd.Parameters.AddWithValue("@hash", novoPasswordHash);
+        cmd.Parameters.AddWithValue("@id", usuarioId);
+        await cmd.ExecuteNonQueryAsync(ct);
+    }
+
+    public async Task MarcarEmailVerificadoAsync(string usuarioId, CancellationToken ct = default)
+    {
+        await using var conn = new SqliteConnection(_connectionString);
+        await conn.OpenAsync(ct);
+
+        await using var cmd = conn.CreateCommand();
+        cmd.CommandText = "UPDATE usuarios SET email_verificado = 1 WHERE id = @id;";
+        cmd.Parameters.AddWithValue("@id", usuarioId);
+        await cmd.ExecuteNonQueryAsync(ct);
+    }
+
+    public async Task CriarTokenAcaoAsync(string usuarioId, string tipo, string tokenHash, DateTime expiraEmUtc, CancellationToken ct = default)
+    {
+        await using var conn = new SqliteConnection(_connectionString);
+        await conn.OpenAsync(ct);
+
+        await using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            INSERT INTO auth_action_tokens (token_hash, usuario_id, tipo, expira_em_utc, usado, criado_em_utc)
+            VALUES (@hash, @userId, @tipo, @exp, 0, @criado);
+            """;
+        cmd.Parameters.AddWithValue("@hash", tokenHash);
+        cmd.Parameters.AddWithValue("@userId", usuarioId);
+        cmd.Parameters.AddWithValue("@tipo", tipo);
+        cmd.Parameters.AddWithValue("@exp", expiraEmUtc.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture));
+        cmd.Parameters.AddWithValue("@criado", DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture));
+        await cmd.ExecuteNonQueryAsync(ct);
+    }
+
+    public async Task<string?> ConsumirTokenAcaoAsync(string tokenHash, string tipo, CancellationToken ct = default)
+    {
+        await using var conn = new SqliteConnection(_connectionString);
+        await conn.OpenAsync(ct);
+        await using var tx = (SqliteTransaction)await conn.BeginTransactionAsync(ct);
+
+        await using var sel = conn.CreateCommand();
+        sel.Transaction = tx;
+        sel.CommandText = "SELECT usuario_id, expira_em_utc, usado FROM auth_action_tokens WHERE token_hash = @hash AND tipo = @tipo LIMIT 1;";
+        sel.Parameters.AddWithValue("@hash", tokenHash);
+        sel.Parameters.AddWithValue("@tipo", tipo);
+
+        string? usuarioId = null;
+        await using (var reader = await sel.ExecuteReaderAsync(ct))
+        {
+            if (!await reader.ReadAsync(ct)) return null;
+            var exp = DateTime.Parse(reader.GetString(1), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
+            var usado = reader.GetInt32(2) != 0;
+            if (usado || exp < DateTime.UtcNow) return null;
+            usuarioId = reader.GetString(0);
+        }
+
+        await using var upd = conn.CreateCommand();
+        upd.Transaction = tx;
+        upd.CommandText = "UPDATE auth_action_tokens SET usado = 1 WHERE token_hash = @hash AND usado = 0;";
+        upd.Parameters.AddWithValue("@hash", tokenHash);
+        var affected = await upd.ExecuteNonQueryAsync(ct);
+        if (affected == 0) return null;
+
+        await tx.CommitAsync(ct);
+        return usuarioId;
     }
 
     private static UsuarioSistema Map(SqliteDataReader r) => new(

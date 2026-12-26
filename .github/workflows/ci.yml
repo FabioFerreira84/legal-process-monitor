@@ -67,3 +67,43 @@ jobs:
         run: |
           cd frontend
           npm run build
+
+  frontend-e2e-playwright:
+    name: Frontend E2E (Playwright Chromium)
+    runs-on: ubuntu-latest
+    needs: [backend-dotnet, frontend-angular]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 9 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+          cache-dependency-path: 'frontend/package-lock.json'
+
+      - name: Install Frontend Dependencies & Chromium
+        run: |
+          cd frontend
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Run Playwright Smoke Tests
+        run: |
+          dotnet run --project src/LegalProcessMonitor.Api --urls http://localhost:5000 &
+          API_PID=$!
+          cd frontend
+          npm start -- --port 4200 &
+          WEB_PID=$!
+          for i in $(seq 1 30); do curl -sf http://localhost:4200 >/dev/null && curl -sf http://localhost:5000/health/live >/dev/null && break; sleep 2; done
+          npm run test:e2e
+          STATUS=$?
+          kill $WEB_PID $API_PID || true
+          exit $STATUS

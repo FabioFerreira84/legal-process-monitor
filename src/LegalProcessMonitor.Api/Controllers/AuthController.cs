@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 namespace LegalProcessMonitor.Api.Controllers;
@@ -24,6 +25,7 @@ public sealed class AuthController : ControllerBase
     private readonly IRefreshTokenRepository _refreshTokens;
     private readonly JwtTokenService _jwtService;
     private readonly ITenantContext _tenantContext;
+    private readonly IHostEnvironment _env;
     private readonly ILogger<AuthController> _logger;
 
     public AuthController(
@@ -31,12 +33,14 @@ public sealed class AuthController : ControllerBase
         IRefreshTokenRepository refreshTokens,
         JwtTokenService jwtService,
         ITenantContext tenantContext,
+        IHostEnvironment env,
         ILogger<AuthController> logger)
     {
         _usuarios = usuarios;
         _refreshTokens = refreshTokens;
         _jwtService = jwtService;
         _tenantContext = tenantContext;
+        _env = env;
         _logger = logger;
     }
 
@@ -57,6 +61,12 @@ public sealed class AuthController : ControllerBase
         DateTime? RefreshExpiresAtUtc = null);
 
     public sealed record RefreshRequest(string RefreshToken);
+
+    public sealed record ForgotPasswordRequest(string Email);
+
+    public sealed record ResetPasswordRequest(string Token, string NovaSenha);
+
+    public sealed record VerifyEmailRequest(string Token);
 
     [HttpPost("register")]
     [AllowAnonymous]
@@ -178,6 +188,84 @@ public sealed class AuthController : ControllerBase
 
     private static string HashSha256(string input)
         => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(input))).ToLowerInvariant();
+
+    [HttpPost("forgot-password")]
+    [AllowAnonymous]
+    public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequest req, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(req.Email) || !req.Email.Contains('@'))
+            return Problem(statusCode: StatusCodes.Status400BadRequest, title: "E-mail inválido");
+
+        var usuario = await _usuarios.ObterPorEmailAsync(req.Email, ct);
+        string? devToken = null;
+        if (usuario is not null)
+        {
+            var plain = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+            var hash = HashSha256(plain);
+            await _usuarios.CriarTokenAcaoAsync(usuario.Id, "reset_password", hash, DateTime.UtcNow.AddMinutes(30), ct);
+            _logger.LogInformation("Token de redefinição de senha emitido para o usuário {UserId}", usuario.Id);
+            if (_env.IsDevelopment()) devToken = plain;
+        }
+
+        // Resposta idêntica exista ou não o e-mail (evita enumeração de usuários)
+        return Ok(new
+        {
+            message = "Se o e-mail estiver cadastrado, enviaremos instruções de redefinição.",
+            devToken
+        });
+    }
+
+    [HttpPost("reset-password")]
+    [AllowAnonymous]
+    public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequest req, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(req.Token))
+            return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Token obrigatório");
+
+        if (string.IsNullOrWhiteSpace(req.NovaSenha) || req.NovaSenha.Length < 8)
+            return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Senha fraca", detail: "A senha deve ter no mínimo 8 caracteres.");
+
+        var userId = await _usuarios.ConsumirTokenAcaoAsync(HashSha256(req.Token.Trim()), "reset_password", ct);
+        if (userId is null)
+            return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Token inválido ou expirado");
+
+        await _usuarios.AtualizarSenhaAsync(userId, Pbkdf2PasswordHasher.Hash(req.NovaSenha), ct);
+        _logger.LogInformation("Senha redefinida com sucesso para o usuário {UserId}", userId);
+        return Ok(new { message = "Senha atualizada com sucesso." });
+    }
+
+    [HttpPost("request-email-verification")]
+    [Authorize]
+    public async Task<IActionResult> RequestEmailVerification(CancellationToken ct = default)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(userId))
+            return Unauthorized();
+
+        var plain = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+        var hash = HashSha256(plain);
+        await _usuarios.CriarTokenAcaoAsync(userId, "verify_email", hash, DateTime.UtcNow.AddHours(24), ct);
+        return Ok(new
+        {
+            message = "Token de verificação de e-mail gerado.",
+            devToken = _env.IsDevelopment() ? plain : null
+        });
+    }
+
+    [HttpPost("verify-email")]
+    [AllowAnonymous]
+    public async Task<IActionResult> VerifyEmail([FromBody] VerifyEmailRequest req, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(req.Token))
+            return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Token obrigatório");
+
+        var userId = await _usuarios.ConsumirTokenAcaoAsync(HashSha256(req.Token.Trim()), "verify_email", ct);
+        if (userId is null)
+            return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Token inválido ou expirado");
+
+        await _usuarios.MarcarEmailVerificadoAsync(userId, ct);
+        return Ok(new { message = "E-mail verificado com sucesso." });
+    }
 
     [HttpGet("me")]
     [Authorize]
